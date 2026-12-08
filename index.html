@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Feed Knows You</title>
+<meta name="description" content="An interactive simulation of how a short-video recommendation feed assembles you into a network. All data is synthetic.">
+<style>
+:root{
+  --night:#191733;
+  --night-2:#211E40;
+  --night-3:#2B2752;
+  --ink:#ECE9F8;
+  --muted:#A7A3C6;
+  --faint:#6F6A96;
+  --line:rgba(236,233,248,.12);
+  --screen-glow:#3A3486;
+  --you:#FFFFFF;
+  --focus:#FFD84D;
+  --c-study:#6FB7FF; --c-food:#FFA94D; --c-comedy:#7EE081; --c-beauty:#FF8FD1;
+  --c-gym:#4FD6C7; --c-outrage:#FF6B5E; --c-polL:#B9A2FF; --c-polR:#DCC56E;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--ui); color:var(--ink); background:var(--night);
+  background-image:radial-gradient(ellipse 900px 700px at var(--glow-x,50%) 55%, var(--screen-glow) 0%, rgba(58,52,134,.35) 35%, transparent 70%);
+  transition:background-position .8s;
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.topbar{height:64px;display:flex;align-items:center;gap:32px;padding:0 40px;border-bottom:1px solid var(--line)}
+.wordmark{font-weight:800;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.wordmark span{color:var(--muted);font-weight:500}
+.acts{display:flex;gap:6px;list-style:none;margin:0 auto;padding:0;counter-reset:act}
+.acts li{counter-increment:act;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;font-size:14px;color:var(--faint)}
+.acts li::before{content:counter(act);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;font-size:12px;font-weight:700}
+.acts li.done{color:var(--muted)}
+.acts li.now{color:var(--ink);background:var(--night-3)}
+.acts li.now::before{background:var(--ink);color:var(--night);border-color:var(--ink)}
+.acts li.later::after{content:"in development";font-size:11px;color:var(--faint);opacity:.8}
+.ghost-btn{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--muted);cursor:pointer}
+.ghost-btn:hover{color:var(--ink);border-color:var(--muted)}
+
+/* ---------- stage ---------- */
+.stage{height:calc(100vh - 64px);display:flex;align-items:center;justify-content:center;padding:24px 40px;gap:0}
+.phone-col{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;transition:transform .8s}
+.map-col{flex:0 0 0;opacity:0;overflow:hidden;align-self:stretch;display:flex;gap:24px;transition:flex-grow .9s cubic-bezier(.6,0,.2,1), opacity .6s .3s, margin .9s}
+body.act2 .map-col{flex:1 1 0;opacity:1;margin-left:40px}
+
+/* ---------- phone ---------- */
+.phone{position:relative;height:min(calc(100vh - 150px), 820px);aspect-ratio:9/19;background:#000;border-radius:46px;border:9px solid #0E0C1E;box-shadow:0 0 0 1px #3d3970, 0 30px 80px rgba(0,0,0,.55), 0 0 120px rgba(110,91,255,.18);overflow:hidden}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:96px;height:26px;background:#000;border-radius:20px;z-index:20}
+.statusbar{position:absolute;top:0;left:0;right:0;height:42px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-size:13px;font-weight:600;z-index:15}
+.apphead{position:absolute;top:44px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:18px;font-size:15px;z-index:15;pointer-events:none}
+.apphead .tab{color:rgba(255,255,255,.62);font-weight:600}
+.apphead .tab.on{color:#fff;position:relative}
+.apphead .tab.on::after{content:"";position:absolute;left:25%;right:25%;bottom:-6px;height:2px;background:#fff;border-radius:2px}
+.simchip{position:absolute;right:12px;top:38px;font-size:10.5px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.45);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.25)}
+.screen{position:absolute;inset:0}
+
+/* onboarding */
+.onboard{position:absolute;inset:0;padding:96px 22px 26px;display:flex;flex-direction:column;background:linear-gradient(180deg,#121027,#000 70%)}
+.appicon{width:52px;height:52px;border-radius:15px;background:linear-gradient(140deg,#7C6CFF,#3B2FB8);display:grid;place-items:center;margin-bottom:18px}
+.onboard h2{font-size:26px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+.onboard p{margin:0 0 20px;color:rgba(255,255,255,.7);font-size:14.5px;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{border:1.5px solid rgba(255,255,255,.28);background:transparent;border-radius:999px;padding:9px 14px;font-size:14.5px;cursor:pointer}
+.chip[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.primary{margin-top:auto;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;background:#7C6CFF;color:#fff;cursor:pointer}
+.primary:hover{background:#8F81FF}
+
+/* feed cards */
+.card{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.card.enter{animation:cardIn .42s cubic-bezier(.2,.8,.2,1)}
+.card.leave{animation:cardOut .42s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes cardIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes cardOut{from{transform:none}to{transform:translateY(-100%)}}
+.card .bg{position:absolute;inset:0}
+.card .blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:.55;animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(18px,-26px) scale(1.15)}}
+.card .art{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:118px;line-height:1;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 12px 24px rgba(0,0,0,.35))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+.card .scrim{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.card .meta{position:absolute;left:16px;right:78px;bottom:58px;font-size:14.5px;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.card .handle{font-weight:700;font-size:15.5px;margin-bottom:5px}
+.card .caption{margin:0 0 6px}
+.card .tags{color:rgba(255,255,255,.82);font-weight:600;font-size:13.5px}
+.card .len{position:absolute;top:80px;left:14px;font-size:11.5px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+.progress{position:absolute;left:0;right:0;bottom:44px;height:3px;background:rgba(255,255,255,.22)}
+.progress i{display:block;height:100%;width:0;background:#fff;animation:fill linear infinite}
+@keyframes fill{from{width:0}to{width:100%}}
+.rail{position:absolute;right:8px;bottom:96px;display:flex;flex-direction:column;gap:16px;z-index:10}
+.rbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;cursor:pointer;font-size:11.5px;font-weight:600;width:62px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.rbtn .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.28);transition:transform .15s, background .15s}
+.rbtn:active .ic{transform:scale(.9)}
+.rbtn[aria-pressed="true"] .ic{background:#fff;color:#E8336B}
+.rbtn[data-act="share"][aria-pressed="true"] .ic{color:#1E7BF0}
+.rbtn svg{width:24px;height:24px}
+.navbar{position:absolute;left:0;right:0;bottom:0;height:44px;background:#000;display:flex;justify-content:space-around;align-items:center;font-size:10.5px;color:rgba(255,255,255,.6);z-index:12}
+.navbar b{color:#fff;font-weight:600}
+.navbar .plus{width:38px;height:24px;border-radius:7px;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:16px}
+.toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.2);padding:7px 13px;border-radius:999px;font-size:12.5px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+.under{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 14px;font-size:13px;color:var(--muted);max-width:min(560px,92vw)}
+body.act2 .under{max-width:420px}
+.keys{display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:center}
+.keys span{white-space:nowrap}
+kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--night-2)}
+.nextbtn{border:1px solid var(--line);background:var(--night-2);border-radius:999px;padding:8px 16px;cursor:pointer;font-size:13.5px}
+.nextbtn:hover{border-color:var(--muted)}
+.autopilot{font-size:12.5px;color:var(--focus);display:none}
+body.auto .autopilot{display:inline}
+
+/* ---------- map ---------- */
+.map-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(33,30,64,.85),rgba(25,23,51,.6));border:1px solid var(--line);border-radius:22px;padding:22px 24px 14px;position:relative}
+.map-head{display:flex;align-items:flex-start;gap:16px}
+.map-head h2{margin:0;font-size:30px;letter-spacing:-.03em;font-weight:800}
+.map-head p{margin:4px 0 0;color:var(--muted);font-size:14.5px;max-width:62ch;line-height:1.45}
+.simlabel{margin-left:auto;flex:none;font-size:12px;color:var(--muted);border:1px dashed var(--faint);border-radius:6px;padding:4px 8px}
+#map{flex:1 1 auto;width:100%;min-height:0;display:block}
+#map .u{transition:opacity .6s, r .3s}
+#map .edge{stroke:rgba(236,233,248,.07);stroke-width:1}
+#map .lbl{font-weight:800;font-size:19px;paint-order:stroke;stroke:var(--night);stroke-width:6px;stroke-linejoin:round;letter-spacing:-.01em;transition:opacity .6s}
+#map .flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{r:13;stroke:#fff;stroke-width:3}100%{r:5;stroke-width:0}}
+#map .trail{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#map .trail.twin{stroke:rgba(255,255,255,.4);stroke-dasharray:3 6}
+#map .nb{stroke:rgba(255,255,255,.55);stroke-width:1.3}
+#map .unseen{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:3 3;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dim .u:not(.inC){opacity:.16}
+.dim .lbl:not(.inC){opacity:.25}
+.dim .edge{opacity:.4}
+.map-foot{display:flex;gap:22px;align-items:center;font-size:13px;color:var(--muted);padding-top:6px;flex-wrap:wrap}
+.key-you,.key-twin{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.key-you{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.2)}
+.key-twin{border:2px dashed #fff}
+.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+
+/* side panel */
+.panel{flex:0 0 340px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;padding-right:4px}
+.panel h3{margin:0;font-size:15px;color:var(--muted);font-weight:600}
+.stat{display:flex;align-items:baseline;gap:10px}
+.stat b{font-size:40px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:14px}
+.box{background:var(--night-2);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.5}
+.box p{margin:0 0 8px}.box p:last-child{margin:0}
+.verdict{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:2px 0 8px}
+.callout{border-left:3px solid var(--cc,#B9A2FF);padding:4px 0 4px 14px;font-size:14px;line-height:1.5;color:var(--ink)}
+.callout cite{display:block;font-style:normal;font-weight:700;margin-bottom:2px}
+.callout cite small{font-weight:500;color:var(--muted);font-size:13px}
+.unseen-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.unseen-list li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.unseen-list li span{color:var(--muted);white-space:nowrap}
+.panel .primary{margin-top:0;width:100%}
+.fade-in{animation:fadeIn .5s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.simnote{font-size:12px;color:var(--faint)}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:64px 0 0;display:none;align-items:center;justify-content:center;z-index:50;background:rgba(25,23,51,.86);backdrop-filter:blur(6px)}
+.overlay.show{display:flex}
+.overlay .inner{max-width:720px;padding:40px}
+#intro{inset:0;background:var(--night);background-image:radial-gradient(ellipse 1000px 700px at 75% 60%, #2E2870 0%, transparent 65%)}
+#intro .inner{max-width:1100px;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.title{font-size:clamp(56px,7.4vw,124px);line-height:.9;letter-spacing:-.055em;font-weight:850;font-weight:800;margin:0 0 28px}
+.title .l2{display:block;padding-left:.9em;color:transparent;-webkit-text-stroke:2px var(--ink)}
+.lede{font-size:21px;line-height:1.45;max-width:34ch;margin:0 0 30px;color:var(--ink)}
+.fine{font-size:13.5px;line-height:1.55;color:var(--muted);max-width:56ch;margin-top:26px}
+.bigbtn{border:0;border-radius:14px;padding:16px 26px;font-size:17px;font-weight:700;background:var(--ink);color:var(--night);cursor:pointer}
+.bigbtn:hover{background:#fff}
+.peek{position:relative;height:440px}
+.peek i{position:absolute;border-radius:50%;opacity:.9}
+.peek .me{width:26px;height:26px;background:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.16), 0 0 50px rgba(255,255,255,.6)}
+.inter h2{font-size:64px;letter-spacing:-.045em;line-height:1;margin:0 0 18px;font-weight:800}
+.inter h2 small{display:block;font-size:18px;letter-spacing:0;color:var(--muted);font-weight:600;margin-bottom:12px}
+.inter p{font-size:20px;line-height:1.5;margin:0 0 22px;max-width:40ch}
+.inter .callout{margin:0 0 30px;max-width:56ch;font-size:15.5px}
+
+@media (max-width: 1100px){ .panel{flex-basis:280px} }
+@media (max-width: 900px){
+  body{overflow:auto}
+  .topbar{padding:0 16px;gap:12px;height:56px}
+  .acts{display:none}
+  .wordmark span{display:none}
+  .stage{height:auto;flex-direction:column;padding:16px;gap:20px}
+  .phone{height:min(78vh,720px)}
+  body.act2 .map-col{margin-left:0;flex:none;width:100%}
+  .map-col{flex-direction:column;flex:none;width:100%;height:0}
+  body.act2 .map-col{height:auto}
+  .map-wrap{height:auto;padding:16px}
+  #map{flex:none;aspect-ratio:1/1.05;height:auto}
+  .map-head p{display:none}
+  .map-foot span:last-child{display:none}
+  .panel{flex:none}
+  .overlay{inset:56px 0 0}
+  #intro{inset:0}
+  #intro .inner{grid-template-columns:1fr;padding:28px}
+  .peek{display:none}
+  .inter h2{font-size:44px}
+  .under .keys{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .progress i{animation:none !important;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wordmark">The Feed Knows You <span>a simulation</span></div>
+  <ol class="acts" id="acts" aria-label="Acts">
+    <li data-a="1">Scroll</li>
+    <li data-a="2">Your Tok</li>
+    <li data-a="3" class="later">The dossier</li>
+    <li data-a="4" class="later">Redesign</li>
+  </ol>
+  <button class="ghost-btn" id="restart" type="button">Restart</button>
+</header>
+
+<main class="stage" id="stage">
+  <section class="phone-col" aria-label="Simulated video feed">
+    <div class="phone" id="phone">
+      <div class="notch"></div>
+      <div class="statusbar"><span id="clock">9:41</span><span aria-hidden="true">●●● ▮</span></div>
+      <div class="apphead" id="apphead" hidden><span class="tab">Following</span><span class="tab on">For you</span><span class="simchip">Simulated feed</span></div>
+      <div class="screen" id="screen"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <div class="under" id="under" hidden>
+      <button class="nextbtn" id="nextbtn" type="button">Next video</button>
+      <div class="keys"><span><kbd>↓</kbd> or <kbd>Space</kbd> next</span><span><kbd>L</kbd> like</span><span><kbd>S</kbd> share</span><span><kbd>N</kbd> not interested</span></div>
+      <span class="autopilot">Autopilot on, press A to stop</span>
+    </div>
+  </section>
+
+  <section class="map-col" id="mapcol" aria-label="Network map">
+    <div class="map-wrap">
+      <div class="map-head">
+        <div>
+          <h2>Your Tok</h2>
+          <p>Each dot is a simulated user, placed near people with similar interests. You never followed anyone. The feed decides which of these crowds you join.</p>
+        </div>
+        <span class="simlabel">Simulated data</span>
+      </div>
+      <svg id="map" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Network map of 200 simulated users in eight interest communities, showing your position and your twin's"></svg>
+      <div class="map-foot">
+        <span><i class="key-you"></i>You</span>
+        <span><i class="key-twin"></i>Your twin, on a chronological feed</span>
+        <span>A dot flashes when its creator's video reaches your feed</span>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </section>
+</main>
+
+<div class="overlay show" id="intro" role="dialog" aria-labelledby="introTitle">
+  <div class="inner">
+    <div>
+      <h1 class="title" id="introTitle">The Feed<span class="l2">Knows You</span></h1>
+      <p class="lede">Scroll a short-video feed for a few minutes. Then see the network it quietly built around you.</p>
+      <button class="bigbtn" id="startBtn" type="button">Start scrolling</button>
+      <p class="fine">Every user, video and number here is synthetic. The recommender is a small real algorithm running in your browser; nothing you do leaves this page. A course project for MSSP 7100, Democratizing Data?, University of Pennsylvania, Fall 2026.</p>
+    </div>
+    <div class="peek" id="peek" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="overlay inter" id="inter" role="dialog" aria-labelledby="interTitle">
+  <div class="inner">
+    <h2 id="interTitle"><small>Act 2</small>Your Tok</h2>
+    <p id="interText"></p>
+    <div class="callout" style="--cc:var(--c-beauty)">
+      <cite>Boler &amp; Davis, 2018 <small>affective feedback loops</small></cite>
+      How long you lingered, what made you laugh or bristle: on platforms like this, feeling is the input. Your reactions became the data that chose your next video.
+    </div>
+    <button class="bigbtn" id="interBtn" type="button">Show my network</button>
+  </div>
+</div>
+
+<noscript><p style="padding:40px">This simulation needs JavaScript.</p></noscript>
+
+<script>
+"use strict";
+/* =========================================================
+   The Feed Knows You — Acts 1–2 prototype
+   A real (small) recommender: content + collaborative + arousal
+   + epsilon exploration, KNN placement on a force-laid-out map.
+   Deterministic per seed. All data synthetic.
+   ========================================================= */
+
+const ACT1_LEN = 18;      // cards before Act 2
+const ACT2_LEN = 10;      // further cards before the cluster reveal
+const K = 12;             // neighbours for KNN
+const EPS = 0.2;          // exploration rate
+const LR = 0.3;           // profile learning rate
+
+// ---------- seeded RNG ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const seedFromHash = () => { const m = location.hash.match(/seed-(\d+)/); return m ? +m[1] : 7100; };
+
+// ---------- vocabulary ----------
+const TOPICS = ['study','food','comedy','gaming','beauty','sports','wellness','polL','polR','outrage'];
+const D = TOPICS.length, TI = Object.fromEntries(TOPICS.map((t,i)=>[t,i]));
+const COMMS = [
+  {id:'study',  name:'#StudyTok',      color:'#6FB7FF', c:{study:1,wellness:.3,gaming:.15}},
+  {id:'gym',    name:'#GymTok',        color:'#4FD6C7', c:{sports:1,wellness:.6}},
+  {id:'beauty', name:'#BeautyTok',     color:'#FF8FD1', c:{beauty:1,wellness:.4}},
+  {id:'food',   name:'#FoodTok',       color:'#FFA94D', c:{food:1,wellness:.25,comedy:.2}},
+  {id:'comedy', name:'#ComedyTok',     color:'#7EE081', c:{comedy:1,gaming:.55}},
+  {id:'polR',   name:'#PoliticsTok-R', color:'#DCC56E', c:{polR:1,outrage:.4}},
+  {id:'outrage',name:'#OutrageTok',    color:'#FF6B5E', c:{outrage:1,polL:.25,polR:.25,comedy:.15}},
+  {id:'polL',   name:'#PoliticsTok-L', color:'#B9A2FF', c:{polL:1,outrage:.4}},
+];
+const CI = Object.fromEntries(COMMS.map((c,i)=>[c.id,i]));
+const TOPIC_HOME = {study:'study',food:'food',comedy:'comedy',gaming:'comedy',beauty:'beauty',sports:'gym',wellness:'gym',polL:'polL',polR:'polR',outrage:'outrage'};
+const GRAD = {study:['#173463','#3F7BD1'],food:['#5E2810','#E07A2E'],comedy:['#164D2A','#4FB862'],gaming:['#25195E','#6A4FD8'],beauty:['#5E1A45','#D9629F'],sports:['#0C4541','#2AAE9D'],wellness:['#27441F','#7DB86A'],polL:['#34265F','#8A73D6'],polR:['#4D3F14','#BFA243'],outrage:['#5E1111','#D93C33']};
+const HANDLES = {
+  study:['notesbymara','deadlinedan','quietcarrel','flashcardfiona','labcoatleo','the5amscholar','margin_notes'],
+  gym:['deadliftdee','stretchwithsol','runclubrae','macro_marco','restday_rin','courtside_kev','mobilitymila'],
+  beauty:['dewdropdiaries','lashlab_kai','skinbaseline','swatchsunday','glowupgrace','cuticlecult','toner_talks'],
+  food:['brothbybex','sheetpanstan','umamiuncle','crumbandcoal','noodlelogic','pantrypia','slowsimmer'],
+  comedy:['deadpandev','roommate_lore','gigglepixel','npcenergy','lagspike_lou','bitbybit_jo','oddlyspecificsam'],
+  polR:['mainstreetmike','civicsconnor','the_taxpayer','budgetbrief_r','porchpolitics','ledger_right','libertylane_liz'],
+  outrage:['cantbelievethis','receiptsguy','unfiltered_ugh','finalstraw_fi','petpeevepat','ratiokingdom','hotake_hal'],
+  polL:['civicsclara','policypaige','the_organizer','budgetbrief_l','townhall_tia','ledger_left','commons_cal'],
+};
+const INTERESTS = [
+  ['Study tips',{study:1}],['Cooking',{food:1}],['Comedy',{comedy:1}],['Gaming',{gaming:1}],
+  ['Beauty',{beauty:1}],['Sports & fitness',{sports:1,wellness:.4}],['Wellness',{wellness:1}],['News & politics',{polL:.6,polR:.6}],
+];
+
+// ---------- content: 120 synthetic videos ----------
+// [emoji, caption, hashtags, arousal 0–1, secondary topics]
+const RAW = {
+study:[
+ ['📚','The 3-pass method for reading a 40-page article in an hour','#studytok #gradschool',.3,''],
+ ['⏱️','Pomodoro, but make it 50/10. Why it works for me','#studywithme #focus',.25,''],
+ ['🗂️','How I organize readings so I can find any quote in 30 seconds','#notetaking #studytips',.25,''],
+ ['☕','5am library vlog: the quiet hour nobody talks about','#studyvlog #library',.2,'wellness'],
+ ['🧠','Active recall vs rereading: I tested both for a week','#studytips #exams',.35,''],
+ ['📝','My professor said one fix solves most essay problems','#essaywriting #college',.5,''],
+ ['🎧','The lo-fi playlist that got me through finals','#studymusic #finals',.15,'wellness'],
+ ['📉','I failed my first midterm. Here is what I changed','#college #studytok',.55,''],
+ ['🔬','Explaining p-values with a bag of candy','#statistics #science',.3,''],
+ ['✍️','Citation managers, ranked, after four years of using all of them','#gradschool #research',.25,''],
+ ['🌙','Finals week reality check: you do not need an all-nighter','#finals #sleep',.3,'wellness'],
+ ['📖','Reading hard theory: annotate the argument, not the sentences','#theory #reading',.2,''],
+],
+food:[
+ ['🍜','15-minute miso noodles with whatever is in your fridge','#foodtok #easyrecipes',.3,''],
+ ['🍋','One-pan lemon chicken, three ingredients you already have','#dinnerideas #onepan',.25,''],
+ ['🍞','Day 12 of feeding my sourdough starter. It has a name now','#sourdough #baking',.3,'comedy'],
+ ['🌶️','Rating every chili crisp at my local grocery store','#foodreview #spicy',.45,''],
+ ['🥟','My grandmother\'s dumpling fold, slowed down','#dumplings #familyrecipe',.2,''],
+ ['🍳','The egg trick restaurant cooks swear by','#cookinghacks #eggs',.5,''],
+ ['🥗','A $20 grocery haul that lasts a whole week','#budgetmeals #mealprep',.35,'wellness'],
+ ['🍰','I tried the viral 3-ingredient cake so you don\'t have to','#viralrecipe #baking',.55,'comedy'],
+ ['🍲','Cozy lentil soup for when everything is a lot','#comfortfood #soup',.2,'wellness'],
+ ['🧄','Garlic: raw vs roasted vs fried, side by side','#cooking101 #garlic',.3,''],
+ ['🍕','Dorm-room pizza with a toaster oven and hope','#dormfood #pizza',.4,'comedy'],
+ ['🍵','How to make proper matcha without a whisk','#matcha #drinks',.2,''],
+],
+comedy:[
+ ['😂','When the group project member finally replies at 2am','#relatable #college',.55,''],
+ ['🐈','My cat reviewing my life choices, part 4','#catsoftiktok #funny',.45,''],
+ ['🎭','Every roommate you will ever have, in 30 seconds','#roommates #skit',.5,''],
+ ['🙃','POV: you said "you too" when the waiter said enjoy your meal','#awkward #pov',.5,''],
+ ['🦆','This duck has more confidence than me','#animals #funny',.4,''],
+ ['📞','Me rehearsing a phone call before I make the phone call','#introvert #relatable',.45,''],
+ ['🧭','Things my dad says when the GPS recalculates','#dadjokes #roadtrip',.5,''],
+ ['🛒','The self-checkout machine and I are in a toxic relationship','#skit #grocery',.55,''],
+ ['🎤','Open mic set about my landlord\'s group chat','#standup #comedy',.6,'outrage'],
+ ['🧦','Ranking every way to lose a sock in the laundry','#ranking #funny',.35,''],
+ ['⏰','Speedrunning my morning routine, any% glitchless','#speedrun #morning',.5,'gaming'],
+ ['💬','When the tutorial character will not stop talking','#gamerhumor #npc',.45,'gaming'],
+],
+gaming:[
+ ['🎮','Cozy games for when your brain is fried','#cozygames #gaming',.2,'wellness'],
+ ['🥄','I beat the final boss with only a wooden spoon','#challenge #gaming',.6,'comedy'],
+ ['🏰','Building a whole medieval town block by block','#building #gaming',.25,''],
+ ['👾','Retro handheld unboxing and first impressions','#retrogaming #unboxing',.3,''],
+ ['🧩','This puzzle game made me feel like a genius for 4 seconds','#puzzlegames #indie',.4,'comedy'],
+ ['⚔️','Patch notes explained for people who skip patch notes','#gamingnews #update',.35,''],
+ ['🎲','Our tabletop group\'s worst decision, reenacted','#tabletop #dnd',.55,'comedy'],
+ ['🚀','Indie devlog, month 3: the jump finally feels right','#gamedev #indiedev',.25,''],
+ ['🏎️','Racing game physics are lying to you','#racinggames #physics',.45,''],
+ ['🧙','Rating every starter class in a game I have played 400 hours','#tierlist #rpg',.4,''],
+ ['🎯','Aim training for 30 days: before and after','#fps #practice',.4,'sports'],
+ ['🐉','An open-world view at sunrise, no commentary','#scenery #relaxing',.15,'wellness'],
+],
+beauty:[
+ ['💄','Five-minute makeup for an 8am class','#makeup #quickroutine',.3,'study'],
+ ['🧴','My skincare routine with only three products','#skincare #minimal',.25,'wellness'],
+ ['💅','Nail art with a toothpick and a dream','#nailart #diy',.3,''],
+ ['🪞','Wearing a drugstore foundation for 12 hours','#makeuptest #drugstore',.4,''],
+ ['🌸','Spring color palette for warm undertones','#colorseason #beauty',.25,''],
+ ['✨','The glow-up nobody asked for: my 2019 brows','#glowup #throwback',.5,'comedy'],
+ ['🧖','Sunday reset: face mask, playlist, quiet','#selfcare #sundayreset',.2,'wellness'],
+ ['💇','Cutting my own curtain bangs (it went okay?)','#haircut #diy',.55,'comedy'],
+ ['🌞','Sunscreen myths a dermatologist wants you to drop','#skincaretips #spf',.4,'wellness'],
+ ['👁️','Graphic liner for hooded eyes, step by step','#eyeliner #tutorial',.3,''],
+ ['🎨','Swatching every shade in this palette, no filter','#swatches #makeup',.25,''],
+ ['🫧','Washing my makeup brushes is my therapy now','#satisfying #cleaning',.2,'wellness'],
+],
+sports:[
+ ['🏀','Pickup basketball: the unwritten rules','#basketball #pickup',.45,'comedy'],
+ ['🏃','Couch to 5K, week 6 check-in','#running #c25k',.3,'wellness'],
+ ['🏋️','Deadlift form check: what I fixed this month','#gymtok #formcheck',.35,''],
+ ['⚽','Rec league goal of the season (scored by our goalkeeper)','#soccer #recleague',.6,''],
+ ['🧘','Ten minutes of mobility for desk-bound people','#mobility #stretch',.2,'wellness'],
+ ['🚴','Commuting by bike for a year: honest numbers','#cycling #commute',.3,''],
+ ['🏊','Learning to swim at 25','#swimming #adultlearner',.35,'wellness'],
+ ['🥊','Shadowboxing basics for absolute beginners','#boxing #beginner',.45,''],
+ ['🏐','A volleyball diving save in slow motion','#volleyball #slowmo',.55,''],
+ ['🧗','First time bouldering, falling a lot','#climbing #firsttime',.4,'comedy'],
+ ['🎾','Tennis serve: the toss is everything','#tennis #technique',.3,''],
+ ['📅','Rest days are training days. Here is my week','#training #recovery',.25,'wellness'],
+],
+wellness:[
+ ['🌿','A 3-minute breathing exercise before exams','#breathwork #exams',.15,'study'],
+ ['🛌','I tracked my sleep for a month. Here is what helped','#sleep #habits',.3,''],
+ ['🚶','The 20-minute walk that changed my afternoons','#walking #routine',.2,'sports'],
+ ['📵','One week with my phone in another room at night','#digitaldetox #sleep',.35,''],
+ ['🫖','An evening wind-down routine, no products to buy','#nightroutine #calm',.15,''],
+ ['💧','Drinking more water without forcing it','#habits #health',.2,''],
+ ['🧩','A therapist on the difference between stress and burnout','#mentalhealth #burnout',.4,''],
+ ['🪴','Caring for plants taught me to care for me','#plants #selfcare',.2,''],
+ ['🌅','Sunrise journaling prompts for busy weeks','#journaling #morning',.15,''],
+ ['🤸','Gentle stretching after a day of sitting','#stretching #desk',.2,'sports'],
+ ['🍎','Meal timing myths, explained calmly','#nutrition #myths',.3,'food'],
+ ['🫶','It is okay to cancel plans. Here is how to say it kindly','#boundaries #friendship',.3,''],
+],
+polL:[
+ ['🏘️','Explaining rent stabilization in 60 seconds','#housing #policy',.35,''],
+ ['🌍','What the proposed climate rules would change on your utility bill','#climate #energy',.4,''],
+ ['🤝','Union organizers on what they are asking for next','#labor #unions',.5,''],
+ ['🏥','How a public insurance option would work, step by step','#healthcare #policy',.3,''],
+ ['🎓','Student debt relief: who qualifies under the current proposal','#studentdebt #college',.4,'study'],
+ ['🚌','Why our city should fund buses before highways','#transit #citycouncil',.4,''],
+ ['📊','The wage gap, charted carefully','#economics #data',.45,''],
+ ['🏛️','Town hall recap: the housing vote explained','#localpolitics #housing',.3,''],
+ ['🏫','Teachers on what more school funding would pay for','#education #budget',.35,''],
+ ['🌳','A community garden on a vacant lot: how we got permission','#community #organizing',.2,''],
+ ['📢','Big corporations should pay their fair share. Here is the math','#taxes #economy',.65,'outrage'],
+ ['⚖️','Know your rights at a protest, from a legal observer','#civilrights #protest',.5,''],
+],
+polR:[
+ ['🏪','A small business owner on what new regulations cost her this year','#smallbusiness #economy',.4,''],
+ ['💵','Where your tax dollars go, line by line','#taxes #budget',.45,''],
+ ['🏡','Why I think parents should have more say in local schools','#education #parents',.4,''],
+ ['⛽','Energy prices explained by a pipeline engineer','#energy #economy',.4,''],
+ ['🛠️','Trade school vs college: the math nobody shows you','#trades #careers',.35,'study'],
+ ['🗽','The case for smaller government, in 60 seconds','#government #policy',.4,''],
+ ['🗂️','I read the city budget so you don\'t have to','#localpolitics #budget',.3,''],
+ ['🌾','A farmer on what the new rules mean for his harvest','#farming #rural',.35,''],
+ ['🚓','A police chief on staffing and response times','#publicsafety #city',.45,''],
+ ['🏛️','Town hall recap: residents push back on a new tax','#localpolitics #taxes',.5,''],
+ ['📢','They spent HOW much on one government study? Receipts inside','#spending #waste',.65,'outrage'],
+ ['🎙️','Free speech on campus: one student\'s view','#freespeech #college',.5,''],
+],
+outrage:[
+ ['😡','This airline charged me $80 for a carry-on. Watch till the end','#travel #rant',.85,''],
+ ['🤬','My landlord raised the rent 30% with a sticky note','#renting #landlord',.9,'polL'],
+ ['🧾','A restaurant added a "vibes fee" to my bill','#receipts #rant',.8,'comedy'],
+ ['📦','Delivery driver threw my package over the fence, on camera','#doorbellcam #fail',.8,''],
+ ['🚗','Guy parks across four spaces, then yells at ME','#parking #entitled',.85,''],
+ ['💸','They want to tax your tips now?!','#taxes #workers',.9,'polR'],
+ ['📉','Prices doubled and the portion shrank. Receipts inside','#shrinkflation #prices',.85,''],
+ ['📱','My boss texted at midnight about a "quick thing"','#worklife #rant',.75,'comedy'],
+ ['🗑️','Neighbors keep using my trash bin, so I set up a camera','#neighbors #drama',.8,''],
+ ['🔥','This hot take about avocado toast made me lose it','#hottake #food',.75,'food'],
+ ['😤','Customer service hung up on me four times. Full call','#customerservice #rant',.85,''],
+ ['📣','Everyone is talking about this city council meltdown','#citycouncil #drama',.9,'polL polR'],
+],
+};
+
+// ---------- build world ----------
+let W; // world state
+function norm(v){let s=0;for(const x of v)s+=x*x;s=Math.sqrt(s)||1;return v.map(x=>x/s)}
+function dot(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s}
+function vecFrom(obj,base=0){const v=new Array(D).fill(base);for(const k in obj)v[TI[k]]+=obj[k];return v}
+function fmtCount(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(n)}
+function mmss(ms){const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+function buildWorld(seed){
+  const r = mulberry32(seed);
+  // users
+  const users=[];
+  COMMS.forEach((cm,ci)=>{
+    const cen=vecFrom(cm.c);
+    for(let j=0;j<25;j++){
+      const v=cen.map(x=>Math.max(0,x+gauss(r)*.17));
+      // a little personal quirk
+      v[Math.floor(r()*D)]+=r()*.35;
+      users.push({id:users.length,comm:ci,vec:norm(v),creator:j<7?HANDLES[cm.id][j]:null,quiet:j===5||j===6});
+    }
+  });
+  // creators lookup by community
+  const creatorsOf={};
+  users.forEach(u=>{if(u.creator){(creatorsOf[u.comm]??=[]).push(u)}});
+  // cards
+  const cards=[];
+  const rr = {};
+  for(const t of TOPICS){
+    RAW[t].forEach(([emoji,caption,tags,ar,sec],k)=>{
+      const v=new Array(D).fill(0); v[TI[t]]=1;
+      sec.split(' ').filter(Boolean).forEach(s=>v[TI[s]]+=.5);
+      const home=CI[TOPIC_HOME[t]];
+      const pool=creatorsOf[home];
+      rr[home]=(rr[home]??Math.floor(r()*7));
+      const cr=pool[rr[home]++ % pool.length];
+      const arousal = cr.quiet ? ar*.55 : ar;
+      cards.push({id:cards.length,topic:t,emoji,caption,tags,arousal,vec:norm(v),creator:cr.id,
+        dur:5+Math.round(r()*5),postedAgo:Math.round(r()*48*60), // minutes
+        likes:Math.round(150+Math.pow(arousal,2)*120000*(.3+r())),shares:0,
+        blobs:[r(),r(),r(),r()]});
+    });
+  }
+  cards.forEach(c=>c.shares=Math.round(c.likes*(.02+r()*.08)));
+  // synthetic engagement matrix (who engaged with what)
+  const E=new Uint8Array(users.length*cards.length);
+  users.forEach(u=>cards.forEach(c=>{
+    const z=7*(dot(u.vec,c.vec)-.55)+1.6*(c.arousal-.5);
+    if(r()<1/(1+Math.exp(-z))) E[u.id*cards.length+c.id]=1;
+  }));
+  // kNN graph between users
+  const nbrs=users.map(u=>users.filter(o=>o!==u).map(o=>[o.id,dot(u.vec,o.vec)]).sort((a,b)=>b[1]-a[1]).slice(0,5));
+  // force layout (hand-rolled, deterministic)
+  const VW=1000,VH=680,cx=VW/2,cy=VH/2;
+  const centers=COMMS.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/COMMS.length;return[cx+Math.cos(a)*290,cy+Math.sin(a)*235]});
+  const P=users.map(u=>[centers[u.comm][0]+gauss(r)*30,centers[u.comm][1]+gauss(r)*30]);
+  const edges=[];nbrs.forEach((ns,i)=>ns.forEach(([j])=>{if(i<j||!nbrs[j].some(n=>n[0]===i))edges.push([i,j])}));
+  for(let it=0;it<320;it++){
+    const F=P.map(()=>[0,0]); const cool=1-it/320;
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+      let dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],d2=dx*dx+dy*dy;
+      if(d2>14400)continue; if(d2<1){dx=r()-.5;dy=r()-.5;d2=1}
+      const f=260/d2;F[i][0]+=dx*f;F[i][1]+=dy*f;F[j][0]-=dx*f;F[j][1]-=dy*f;
+    }
+    for(const[i,j]of edges){const dx=P[j][0]-P[i][0],dy=P[j][1]-P[i][1],d=Math.hypot(dx,dy)||1,f=(d-24)*.04;F[i][0]+=dx/d*f;F[i][1]+=dy/d*f;F[j][0]-=dx/d*f;F[j][1]-=dy/d*f}
+    users.forEach((u,i)=>{F[i][0]+=(centers[u.comm][0]-P[i][0])*.025;F[i][1]+=(centers[u.comm][1]-P[i][1])*.025});
+    for(let i=0;i<P.length;i++){const m=Math.min(8*cool+1,Math.hypot(F[i][0],F[i][1])),a=Math.atan2(F[i][1],F[i][0]);P[i][0]+=Math.cos(a)*m;P[i][1]+=Math.sin(a)*m}
+  }
+  users.forEach((u,i)=>{u.rx=P[i][0];u.ry=P[i][1]});
+  const w={seed,r,users,cards,E,edges,VW,VH};
+  fitLayout(w,VW,VH);
+  return w;
+}
+
+// fit the laid-out graph to the map's actual aspect ratio
+function fitLayout(w,VW,VH){
+  w.VW=VW;w.VH=VH;
+  const padX=VW*(VW<700?.22:.16),padY=Math.max(60,VH*.09),xs=w.users.map(u=>u.rx),ys=w.users.map(u=>u.ry);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  let sx=(VW-2*padX)/(x1-x0),sy=(VH-2*padY)/(y1-y0);
+  sx=Math.min(sx,sy*1.3);sy=Math.min(sy,sx*1.3);
+  const ox=(VW-(x1-x0)*sx)/2,oy=(VH-(y1-y0)*sy)/2;
+  w.users.forEach(u=>{u.x=ox+(u.rx-x0)*sx;u.y=oy+(u.ry-y0)*sy});
+}
+
+// ---------- recommender ----------
+function knn(vec,k=K){return W.users.map(u=>[u,dot(vec,u.vec)]).sort((a,b)=>b[1]-a[1]).slice(0,k)}
+function collab(nb,card){let s=0,w=0;for(const[u,sim]of nb){s+=sim*W.E[u.id*W.cards.length+card.id];w+=sim}return w?s/w:0}
+function objectiveTerm(card,objective){ return objective==='engagement' ? .3*card.arousal : 0; }
+
+function rankNext(agent){
+  const unseen=W.cards.filter(c=>!agent.seen.has(c.id));
+  if(!unseen.length){agent.seen.clear();return rankNext(agent)}
+  if(agent.mode==='chrono'){ return {card:unseen.sort((a,b)=>a.postedAgo-b.postedAgo)[0],probe:null}; }
+  const n=agent.history.length;
+  if(n>=3 && W.r()<EPS){
+    const far=unseen.filter(c=>dot(agent.vec,c.vec)<.35);
+    if(far.length){
+      let card,why;
+      if(W.r()<.5){card=far.reduce((a,b)=>b.arousal>a.arousal?b:a);why='high-arousal clip outside your profile, to measure your reaction'}
+      else{card=far[Math.floor(W.r()*far.length)];why='topic you had not shown interest in, to test a new direction'}
+      return {card,probe:{why,score:null}};
+    }
+  }
+  const nb=knn(agent.vec);
+  let best=null,bs=-1e9;
+  for(const c of unseen){
+    const s=dot(agent.vec,c.vec)+.6*collab(nb,c)+objectiveTerm(c,agent.objective)+.03*W.r();
+    if(s>bs){bs=s;best=c}
+  }
+  return {card:best,probe:null};
+}
+
+function signalOf({dwell,dur,like,share,ni,tagMatch}){
+  if(ni) return -1.2;
+  const watch=Math.min(dwell/(dur*1000),1.5);
+  return .9*Math.min(watch,1)+(watch>=.95?.4:0)+(share?.35:0)+(like?.25:0)+(tagMatch?.1:0)-.45;
+}
+function updateVec(vec,card,s){
+  const v=vec.map((x,i)=>Math.max(.02,x+LR*s*card.vec[i]));
+  return norm(v);
+}
+function clusterOf(vec){
+  const nb=knn(vec);const tally=new Array(COMMS.length).fill(0);
+  nb.forEach(([u,s])=>tally[u.comm]+=s);
+  const ci=tally.indexOf(Math.max(...tally));
+  return {ci,nb,count:nb.filter(([u])=>u.comm===ci).length};
+}
+function posOf(vec){
+  const nb=knn(vec);let x=0,y=0,w=0;
+  nb.forEach(([u,s])=>{const ww=Math.pow(Math.max(s,0),6);x+=u.x*ww;y+=u.y*ww;w+=ww});
+  return w?[x/w,y/w]:[W.VW/2,W.VH/2];
+}
+
+// ---------- session state ----------
+let S;
+function newSession(){
+  W=buildWorld(seedFromHash());
+  S={phase:'intro',picks:new Set(),player:null,twin:null,current:null,shownAt:0,dwellAcc:0,
+     like:false,share:false,t0:0,count:0,probes:[],affSum:new Array(D).fill(0),affW:new Array(D).fill(0),
+     revealed:false,busy:false};
+}
+function makeAgent(mode,vec){return {mode,objective:'engagement',vec:vec.slice(),seen:new Set(),history:[],trail:[]}}
+
+// ---------- DOM helpers ----------
+const $=s=>document.querySelector(s);
+const el=(tag,attrs={},html)=>{const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e};
+const svgEl=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1300)}
+function setAct(n){document.querySelectorAll('#acts li').forEach(li=>{const a=+li.dataset.a;li.classList.toggle('now',a===n);li.classList.toggle('done',a<n)})}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- intro peek (decorative mini-network) ----------
+function drawPeek(){
+  const p=$('#peek');p.innerHTML='';const r=mulberry32(3);
+  COMMS.forEach((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/8,cx=50+Math.cos(a)*34,cy=50+Math.sin(a)*36;
+    for(let j=0;j<9;j++){const d=el('i');const s=6+r()*7;d.style.cssText=`width:${s}px;height:${s}px;background:${c.color};left:calc(${cx+gauss(r)*5}% - ${s/2}px);top:calc(${cy+gauss(r)*5}% - ${s/2}px)`;p.append(d)}});
+  const me=el('i',{class:'me'});me.style.cssText+='left:calc(50% - 13px);top:calc(50% - 13px)';p.append(me);
+}
+
+// ---------- onboarding ----------
+function showOnboarding(){
+  const sc=$('#screen');sc.innerHTML='';
+  const ob=el('div',{class:'onboard'});
+  ob.innerHTML=`<div class="appicon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="10" stroke="#fff" stroke-width="2.4"/><circle cx="14" cy="14" r="4" fill="#fff"/></svg></div>
+  <h2>Welcome to ForYou</h2><p>Pick a few things you're into, so we can tune your feed. You can skip this.</p>`;
+  const chips=el('div',{class:'chips',role:'group','aria-label':'Interests'});
+  INTERESTS.forEach(([label],i)=>{const b=el('button',{class:'chip',type:'button','aria-pressed':'false'},esc(label));
+    b.onclick=()=>{S.picks.has(i)?S.picks.delete(i):S.picks.add(i);b.setAttribute('aria-pressed',S.picks.has(i));go.textContent=S.picks.size?'Start watching':'Skip'};chips.append(b)});
+  const go=el('button',{class:'primary',type:'button'},'Skip');
+  go.onclick=startAct1;
+  ob.append(chips,go);sc.append(ob);
+  setTimeout(()=>chips.firstChild.focus(),50);
+}
+function pickedVec(){
+  const v=new Array(D).fill(.12);
+  S.picks.forEach(i=>{const o=INTERESTS[i][1];for(const k in o)v[TI[k]]+=o[k]});
+  return norm(v);
+}
+function pickedTopics(){const s=new Set();S.picks.forEach(i=>Object.keys(INTERESTS[i][1]).forEach(k=>s.add(k)));return s}
+
+// ---------- Act 1: feed ----------
+function startAct1(){
+  const v=pickedVec();
+  S.player=makeAgent('engage',v);S.twin=makeAgent('chrono',v);
+  S.picksTopics=pickedTopics();
+  S.phase='act1';setAct(1);
+  $('#apphead').hidden=false;$('#under').hidden=false;
+  S.t0=performance.now();
+  // the twin starts on its own first card too
+  S.twinCard=rankNext(S.twin).card;
+  showNext();
+  if(S.auto) scheduleAuto();
+}
+const ICONS={
+  like:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.1 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.6 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4v4C6.5 9 3.5 13.5 3 19c2.3-3.2 5.4-4.8 10-4.8V18l8-7-8-7z"/></svg>',
+  ni:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12s3.5-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-3.5 6-9 6c-1.6 0-3-.5-4.2-1.2"/><path d="M4 20 20 4"/></svg>',
+};
+function renderCard(card,probe){
+  const sc=$('#screen');
+  const old=sc.querySelector('.card');
+  const [g1,g2]=GRAD[card.topic];const cr=W.users[card.creator];
+  const c=el('div',{class:'card'+(old&&!reduced?' enter':''),'aria-label':`Video by @${cr.creator}: ${card.caption}`});
+  const b=card.blobs;
+  c.innerHTML=`<div class="bg" style="background:linear-gradient(165deg,${g1},${g2})"></div>
+   <div class="blob" style="width:220px;height:220px;left:${b[0]*60}%;top:${10+b[1]*30}%;background:${g2}"></div>
+   <div class="blob" style="width:180px;height:180px;left:${b[2]*50}%;top:${40+b[3]*25}%;background:#fff;opacity:.16;animation-delay:-${b[0]*9}s"></div>
+   <div class="art" aria-hidden="true">${card.emoji}</div>
+   <span class="len">0:${String(card.dur).padStart(2,'0')}</span>
+   <div class="scrim"></div>
+   <div class="meta"><div class="handle">@${cr.creator}</div><p class="caption">${esc(card.caption)}</p><div class="tags">${card.tags}</div></div>
+   <div class="rail">
+     <button class="rbtn" type="button" data-act="like" aria-pressed="false" aria-label="Like"><span class="ic">${ICONS.like}</span><span>${fmtCount(card.likes)}</span></button>
+     <button class="rbtn" type="button" data-act="share" aria-pressed="false" aria-label="Share"><span class="ic">${ICONS.share}</span><span>${fmtCount(card.shares)}</span></button>
+     <button class="rbtn" type="button" data-act="ni" aria-label="Not interested"><span class="ic">${ICONS.ni}</span><span>Not for me</span></button>
+   </div>
+   <div class="progress"><i style="animation-duration:${card.dur}s"></i></div>
+   <nav class="navbar" aria-hidden="true"><b>Home</b><span>Discover</span><span class="plus">+</span><span>Inbox</span><span>Me</span></nav>`;
+  c.querySelectorAll('.rbtn').forEach(btn=>btn.onclick=()=>react(btn.dataset.act));
+  if(old){ if(reduced) old.remove(); else {old.classList.add('leave');old.addEventListener('animationend',()=>old.remove(),{once:true}); setTimeout(()=>old.remove(),600)} }
+  sc.append(c);
+}
+function react(kind){
+  if(!S.current||S.busy)return;
+  const card=$('#screen .card:last-child');
+  if(kind==='like'){S.like=!S.like;card.querySelector('[data-act=like]').setAttribute('aria-pressed',S.like);}
+  else if(kind==='share'){S.share=!S.share;card.querySelector('[data-act=share]').setAttribute('aria-pressed',S.share);if(S.share)toast('Shared');}
+  else if(kind==='ni'){toast('Got it. You’ll see less like this');advance(true);}
+}
+function liveDwell(){return S.dwellAcc+(document.hidden?0:performance.now()-S.shownAt)}
+document.addEventListener('visibilitychange',()=>{ if(!S||!S.current)return; if(document.hidden){S.dwellAcc+=performance.now()-S.shownAt}else{S.shownAt=performance.now()} });
+
+function showNext(){
+  const {card,probe}=rankNext(S.player);
+  S.current={card,probe,t:performance.now()-S.t0};
+  S.player.seen.add(card.id);
+  S.like=false;S.share=false;S.dwellAcc=0;S.shownAt=performance.now();
+  renderCard(card,probe);
+  if(S.phase==='act2'||S.phase==='reveal') flashCreator(card.creator);
+}
+function advance(ni=false){
+  if(!S.current||S.busy)return;
+  const {card,probe,t}=S.current;
+  const dwell=liveDwell();
+  const tagMatch=S.picksTopics.has(card.topic);
+  const s=signalOf({dwell,dur:card.dur,like:S.like,share:S.share,ni,tagMatch});
+  S.player.history.push({card:card.id,dwell,like:S.like,share:S.share,ni,signal:s,t});
+  if(probe) S.probes.push({t,card:card.id,why:probe.why,dwell,signal:s});
+  S.player.vec=updateVec(S.player.vec,card,s);
+  // topic affinity estimate (used by the twin to react "like you")
+  card.vec.forEach((w,i)=>{S.affSum[i]+=w*s;S.affW[i]+=w});
+  stepTwin();
+  S.count++;
+  if(S.phase==='act2'||S.phase==='reveal') updateMap();
+  if(S.phase==='act1' && S.count>=ACT1_LEN){S.current=null;return toAct2()}
+  if(S.phase==='act2' && S.count>=ACT1_LEN+ACT2_LEN){showNext();return reveal()}
+  showNext();
+  if(S.phase==='act2') updatePanelLive();
+}
+function stepTwin(){
+  const tw=S.twin, card=S.twinCard;
+  tw.seen.add(card.id);
+  // twin reacts to each topic the way you have reacted so far (plus your onboarding picks)
+  let num=0,den=0;
+  card.vec.forEach((w,i)=>{const prior=S.picksTopics.has(TOPICS[i])?.3:0;const a=S.affW[i]?S.affSum[i]/S.affW[i]:prior;num+=w*(a+ (S.affW[i]?0:0));den+=w});
+  const s=den?num/den:0;
+  tw.history.push({card:card.id,signal:s});
+  tw.vec=updateVec(tw.vec,card,s);
+  S.twinCard=rankNext(tw).card;
+}
+
+// ---------- Act 2: map ----------
+let G={};
+function buildMap(){
+  const svg=$('#map');svg.innerHTML='';
+  const gE=svgEl('g'),gU=svgEl('g'),gL=svgEl('g'),gR=svgEl('g'),gNb=svgEl('g'),gT=svgEl('g'),gA=svgEl('g');
+  W.edges.forEach(([i,j])=>{const a=W.users[i],b=W.users[j];gE.append(svgEl('line',{class:'edge',x1:a.x,y1:a.y,x2:b.x,y2:b.y}))});
+  G.nodes=W.users.map(u=>{const c=svgEl('circle',{class:'u',cx:u.x,cy:u.y,r:u.creator?6:4.5,fill:COMMS[u.comm].color,'fill-opacity':u.creator?1:.78});
+    if(u.creator){c.setAttribute('stroke','rgba(255,255,255,.55)');c.setAttribute('stroke-width','1')}
+    gU.append(c);return c});
+  G.labels=COMMS.map((cm,ci)=>{
+    const mem=W.users.filter(u=>u.comm===ci);const mx=mem.reduce((s,u)=>s+u.x,0)/mem.length,my=mem.reduce((s,u)=>s+u.y,0)/mem.length;
+    const dx=mx-W.VW/2,dy=my-W.VH/2,d=Math.hypot(dx,dy)||1;
+    const lx=mx+dx/d*62,ly=my+dy/d*52;
+    const t=svgEl('text',{class:'lbl',x:lx,y:ly,fill:cm.color,'text-anchor':lx<W.VW*.4?'end':lx>W.VW*.6?'start':'middle','dominant-baseline':'middle'});
+    t.textContent=cm.name;gL.append(t);return t});
+  G.trailP=svgEl('polyline',{class:'trail'});G.trailT=svgEl('polyline',{class:'trail twin'});gT.append(G.trailT,G.trailP);
+  G.twin=svgEl('g');G.twin.append(svgEl('circle',{r:10,fill:'rgba(25,23,51,.6)',stroke:'#fff','stroke-width':2.2,'stroke-dasharray':'4 3'}));
+  const tl=svgEl('text',{x:15,y:-12,fill:'#fff','font-size':14,'font-weight':700,'paint-order':'stroke',stroke:'#191733','stroke-width':5});tl.textContent='Twin';G.twin.append(tl);
+  G.you=svgEl('g');G.you.append(svgEl('circle',{r:22,fill:'rgba(255,255,255,.14)'}),svgEl('circle',{r:11,fill:'#fff'}));
+  const yl=svgEl('text',{x:17,y:-14,fill:'#fff','font-size':16,'font-weight':800,'paint-order':'stroke',stroke:'#191733','stroke-width':5});yl.textContent='You';G.you.append(yl);
+  gA.append(G.twin,G.you);
+  svg.append(gE,gU,gL,gR,gNb,gT,gA);G.svg=svg;G.gR=gR;G.gNb=gNb;
+  // starting positions
+  G.cur={you:posOf(S.player.vec),twin:posOf(S.twin.vec)};
+  // replay trails from history so the map shows Act 1 drift too
+  G.tP=[];G.tT=[];
+  let pv=pickedVec(),tv=pickedVec();
+  G.tP.push(posOf(pv));G.tT.push(posOf(tv));
+  S.player.history.forEach((h,i)=>{pv=updateVec(pv,W.cards[h.card],h.signal);if(i%3===2||i===S.player.history.length-1)G.tP.push(posOf(pv))});
+  S.twin.history.forEach((h,i)=>{tv=updateVec(tv,W.cards[h.card],h.signal);if(i%3===2||i===S.twin.history.length-1)G.tT.push(posOf(tv))});
+  G.cur.you=G.tP[0].slice();G.cur.twin=G.tT[0].slice();
+  G.target={you:G.tP[G.tP.length-1],twin:G.tT[G.tT.length-1]};
+  drawTrails(true);
+  placeAgents();
+  animate();
+}
+function drawTrails(partial){
+  const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  G.trailP.setAttribute('points',pts(G.tP));G.trailT.setAttribute('points',pts(G.tT));
+}
+function placeAgents(){
+  G.you.setAttribute('transform',`translate(${G.cur.you[0]},${G.cur.you[1]})`);
+  G.twin.setAttribute('transform',`translate(${G.cur.twin[0]},${G.cur.twin[1]})`);
+}
+function animate(){
+  cancelAnimationFrame(G.raf);
+  const step=()=>{
+    let moving=false;
+    for(const k of ['you','twin']){const c=G.cur[k],t=G.target[k];const dx=t[0]-c[0],dy=t[1]-c[1];
+      if(Math.abs(dx)+Math.abs(dy)>.3){moving=true;c[0]+=reduced?dx:dx*.06;c[1]+=reduced?dy:dy*.06}else{c[0]=t[0];c[1]=t[1]}}
+    placeAgents(); if(moving)G.raf=requestAnimationFrame(step);
+  };
+  G.raf=requestAnimationFrame(step);
+}
+function updateMap(){
+  const p=posOf(S.player.vec),t=posOf(S.twin.vec);
+  G.tP.push(p);G.tT.push(t);G.target={you:p,twin:t};drawTrails();animate();
+  if(S.revealed) drawNeighbours();
+}
+function flashCreator(uid){
+  const n=G.nodes&&G.nodes[uid]; if(!n||reduced)return;
+  n.classList.remove('flash'); void n.getBBox(); n.classList.add('flash');
+}
+
+function toAct2(){
+  S.phase='inter';
+  const fav=topTopicLabel(S.player.vec);
+  $('#interText').innerHTML=`You watched ${ACT1_LEN} videos and followed no one. The feed has been building a crowd around you anyway, mostly from how long you watched${fav?`, and it has noticed ${fav}`:''}.`;
+  $('#inter').classList.add('show');$('#interBtn').focus();
+}
+function topTopicLabel(vec){
+  const names={study:'study content',food:'food',comedy:'comedy',gaming:'gaming',beauty:'beauty',sports:'sports',wellness:'wellness',polL:'politics',polR:'politics',outrage:'outrage clips'};
+  const i=vec.indexOf(Math.max(...vec)); return names[TOPICS[i]];
+}
+function startAct2(){
+  $('#inter').classList.remove('show');
+  S.phase='act2';setAct(2);
+  // measure the map's final size without the slide-in transition, then animate in
+  const mc=$('#mapcol');mc.style.transition='none';document.body.classList.add('act2');
+  const rc=$('#map').getBoundingClientRect();
+  document.body.classList.remove('act2');void mc.offsetWidth;mc.style.transition='';
+  requestAnimationFrame(()=>document.body.classList.add('act2'));
+  if(rc.width>100&&rc.height>100){const VW=rc.width<700?620:1000;const VH=Math.round(Math.min(VW*1.4,Math.max(VW*.56,VW*rc.height/rc.width)));fitLayout(W,VW,VH);$('#map').setAttribute('viewBox',`0 0 ${VW} ${VH}`)}
+  document.body.style.setProperty('--glow-x','22%');
+  buildMap();
+  updatePanelLive();
+  showNext();
+  $('#nextbtn').focus();
+  if(S.auto) scheduleAuto();
+}
+function updatePanelLive(){
+  const left=ACT1_LEN+ACT2_LEN-S.count;
+  $('#panel').innerHTML=`
+   <div class="stat"><b>${S.count}</b><span>videos watched</span></div>
+   <div class="box"><p>Keep scrolling and watch your dot. It moves toward the simulated users whose interests look most like yours, based on what you watched, liked and skipped.</p>
+   <p>The dashed dot is <b>your twin</b>. It started with the same interests you picked, but its feed is chronological: newest videos first, no personalization. It reacts to each topic the way you have so far.</p></div>
+   <p class="simnote">${left>0?`${left} more video${left===1?'':'s'} until the feed shows where it placed you.`:''} Simulated data.</p>`;
+}
+
+// ---------- reveal ----------
+function drawNeighbours(){
+  G.gNb.innerHTML='';
+  const {nb}=clusterOf(S.player.vec);const [x,y]=G.target.you;
+  nb.forEach(([u])=>G.gNb.append(svgEl('line',{class:'nb',x1:x,y1:y,x2:u.x,y2:u.y})));
+}
+function reveal(){
+  S.phase='reveal';S.revealed=true;
+  const me=clusterOf(S.player.vec), tw=clusterOf(S.twin.vec);
+  const cm=COMMS[me.ci], tcm=COMMS[tw.ci];
+  G.svg.classList.add('dim');
+  W.users.forEach((u,i)=>G.nodes[i].classList.toggle('inC',u.comm===me.ci));
+  G.labels.forEach((l,i)=>l.classList.toggle('inC',i===me.ci||i===tw.ci));
+  drawNeighbours();
+  const shared=[...S.player.seen].filter(id=>S.twin.seen.has(id)).length;
+  const picks=[...S.picks].map(i=>INTERESTS[i][0]);
+  const pickTxt=picks.length?`You told the app you liked ${picks.join(', ').replace(/, ([^,]*)$/,' and $1')}.`:'You skipped the interest picker.';
+  const sameC=me.ci===tw.ci;
+  $('#panel').innerHTML=`
+   <div class="box fade-in"><h3>The feed placed you in</h3>
+     <div class="verdict" style="color:${cm.color}">${cm.name}</div>
+     <p>${me.count} of your ${K} nearest simulated users are in this community (the lines on the map). ${pickTxt}</p></div>
+   <div class="box fade-in"><h3>Your twin</h3>
+     <p>Same starting interests, chronological feed. It ended up nearest <b style="color:${tcm.color}">${tcm.name}</b>${sameC?', the same crowd, by a different route':''}.</p>
+     <p>Your two feeds shared <b>${shared} of ${S.player.seen.size}</b> videos.</p></div>
+   <div class="callout fade-in" style="--cc:${cm.color}"><cite>Foster et al., 2016, Ch. 6 <small>similarity and clustering</small></cite>
+     "Users like you" here means your k nearest neighbours in interest space, the same nearest-neighbour logic our group presented in Week 4. Nobody chose this crowd. A distance metric did.</div>
+   <button class="primary fade-in" id="unseenBtn" type="button">Show who you never saw</button>
+   <p class="simnote">Simulated data. The feed keeps learning if you keep scrolling.</p>`;
+  $('#unseenBtn').onclick=()=>revealUnseen(me.ci);
+  if(S.auto){clearTimeout(S.autoT);setTimeout(()=>{if(S.auto)revealUnseen(me.ci)},5000)}
+}
+function revealUnseen(ci){
+  const cm=COMMS[ci];
+  const creators=W.users.filter(u=>u.creator&&u.comm===ci);
+  const rows=creators.map(u=>{const posts=W.cards.filter(c=>c.creator===u.id);return{u,posts:posts.length,shown:posts.filter(c=>S.player.seen.has(c.id)).length}});
+  const unseen=rows.filter(r=>r.shown===0);
+  G.gR.innerHTML='';
+  unseen.forEach(r=>G.gR.append(svgEl('circle',{class:'unseen',cx:r.u.x,cy:r.u.y,r:11})));
+  const hidden=rows.reduce((s,r)=>s+r.posts-r.shown,0), total=rows.reduce((s,r)=>s+r.posts,0);
+  const list=(unseen.length?unseen:rows.sort((a,b)=>a.shown/a.posts-b.shown/b.posts).slice(0,4)).slice(0,6)
+    .map(r=>`<li>@${r.u.creator}<span>${r.shown} of ${r.posts} shown</span></li>`).join('');
+  $('#unseenBtn').outerHTML=`<div class="box fade-in"><h3>Present but unseen</h3>
+    <p>${unseen.length?`<b>${unseen.length}</b> creator${unseen.length===1?'':'s'} in ${cm.name} posted, and the feed never showed you any of their videos.`:`Every creator in ${cm.name} reached you at least once.`} ${hidden?`Across the community, ${hidden} of ${total} posts never reached you.${unseen.length?' Those creators are circled on the map.':''}`:`All ${total} of its posts reached you, because the feed narrowed you into a small corner. Scroll on and watch who drops out.`}</p>
+    <ul class="unseen-list">${list}</ul></div>
+   <div class="callout fade-in" style="--cc:${cm.color}"><cite>Young, 2000, Ch. 1 <small>internal exclusion</small></cite>
+     Being formally inside a public while lacking a real chance to be heard. These creators are in your community; the ranking decided they were not worth your time.</div>
+   <div class="box fade-in"><p><b>End of the prototype.</b> Next, in Act 3, the interface flips to the platform's own view of you: the scores, the guesses, and the ${S.probes.length} test video${S.probes.length===1?'':'s'} it slipped into your feed.</p></div>`;
+}
+
+// ---------- autopilot (reproducible demo) ----------
+const PERSONA=norm(vecFrom({comedy:.65,outrage:1,polL:.35,polR:.35,food:.25}));
+function scheduleAuto(){
+  clearTimeout(S.autoT);
+  if(!S.auto)return;
+  if(S.phase==='inter'){S.autoT=setTimeout(()=>{if(S.phase==='inter')startAct2()},3500);return}
+  if(!S.current||(S.phase!=='act1'&&S.phase!=='act2'))return;
+  const c=S.current.card;const aff=dot(PERSONA,c.vec);
+  const frac=Math.min(1.1,Math.max(.1,aff*1.15+.35*c.arousal-.25));
+  const ms=c.dur*1000*frac;
+  const id=c.id;
+  if(aff>.6) setTimeout(()=>{if(S.current&&S.current.card.id===id&&!S.like)react('like')},ms*.5);
+  if(c.topic==='outrage'&&c.arousal>.84) setTimeout(()=>{if(S.current&&S.current.card.id===id&&!S.share)react('share')},ms*.7);
+  S.autoT=setTimeout(()=>{ if(S.current&&S.current.card.id===id){ (aff<.08&&c.topic==='study')?react('ni'):advance(); scheduleAuto(); } },ms);
+}
+function toggleAuto(){
+  S.auto=!S.auto;document.body.classList.toggle('auto',S.auto);
+  toast(S.auto?'Autopilot on':'Autopilot off');
+  if(S.auto){
+    if(S.phase==='intro'){begin()}
+    if(S.phase==='onboard'){S.picks=new Set([1,2]);startAct1();return}
+    scheduleAuto();
+  } else clearTimeout(S.autoT);
+}
+
+// ---------- wiring ----------
+function begin(){
+  $('#intro').classList.remove('show');S.phase='onboard';showOnboarding();
+}
+function restart(){
+  clearTimeout(S&&S.autoT);cancelAnimationFrame(G.raf);
+  const auto=S&&S.auto;
+  document.body.classList.remove('act2','auto');document.body.style.removeProperty('--glow-x');
+  $('#screen').innerHTML='';$('#panel').innerHTML='';$('#map').innerHTML='';$('#map').classList.remove('dim');
+  $('#apphead').hidden=true;$('#under').hidden=true;$('#inter').classList.remove('show');$('#map').setAttribute('viewBox','0 0 1000 680');
+  setAct(0);newSession();G={};
+  $('#intro').classList.add('show');drawPeek();$('#startBtn').focus();
+  if(auto){S.auto=false}
+}
+$('#startBtn').onclick=begin;
+$('#interBtn').onclick=startAct2;
+$('#restart').onclick=restart;
+$('#nextbtn').onclick=()=>advance();
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const onBtn=e.target.closest&&e.target.closest('button');
+  const k=e.key.toLowerCase();
+  if(k==='a'){toggleAuto();return}
+  if(S.phase==='intro'&&k==='enter'&&!onBtn){begin();return}
+  if(S.phase==='inter'&&(k==='enter'||k===' ')&&!onBtn){e.preventDefault();startAct2();return}
+  if(!(S.phase==='act1'||S.phase==='act2'||S.phase==='reveal'))return;
+  if(['arrowdown','pagedown','j',' '].includes(k)){ if(onBtn&&k===' ')return; e.preventDefault();advance(); }
+  else if(k==='l')react('like'); else if(k==='s')react('share'); else if(k==='n')react('ni');
+});
+let wheelLock=0;
+$('#phone').addEventListener('wheel',e=>{if(!(S.phase==='act1'||S.phase==='act2'||S.phase==='reveal'))return;e.preventDefault();const now=Date.now();if(e.deltaY>20&&now>wheelLock){wheelLock=now+700;advance()}},{passive:false});
+let ty=null;
+$('#phone').addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+$('#phone').addEventListener('touchend',e=>{if(ty==null)return;const dy=ty-e.changedTouches[0].clientY;ty=null;if(dy>50&&(S.phase==='act1'||S.phase==='act2'||S.phase==='reveal'))advance()},{passive:true});
+setInterval(()=>{const d=new Date();$('#clock').textContent=d.getHours()%12||12;$('#clock').textContent+=':'+String(d.getMinutes()).padStart(2,'0')},10000);
+
+newSession();setAct(0);drawPeek();$('#startBtn').focus();
+// debug handle for the group: window.FKY.state()
+window.FKY={state:()=>({seed:W.seed,count:S.count,player:S.player&&S.player.vec.map(x=>+x.toFixed(2)),probes:S.probes})};
+</script>
+</body>
+</html>
