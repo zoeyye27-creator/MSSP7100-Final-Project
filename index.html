@@ -160,7 +160,7 @@ body.auto .autopilot{display:inline}
 .unseen-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .unseen-list li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .unseen-list li span{color:var(--muted);white-space:nowrap}
-.panel .primary{margin-top:0;width:100%}
+.panel .primary{margin-top:0;width:100%;position:sticky;bottom:0;box-shadow:0 -14px 18px rgba(25,23,51,.9)}
 .fade-in{animation:fadeIn .5s ease-out}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .simnote{font-size:12px;color:var(--faint)}
@@ -185,8 +185,136 @@ body.auto .autopilot{display:inline}
 .inter p{font-size:20px;line-height:1.5;margin:0 0 22px;max-width:40ch}
 .inter .callout{margin:0 0 30px;max-width:56ch;font-size:15.5px}
 
-@media (max-width: 1100px){ .panel{flex-basis:280px} }
-@media (max-width: 900px){
+
+/* ---------- Act 3: the dossier ---------- */
+#dossier{position:fixed;inset:64px 0 0;z-index:40;display:none;overflow-y:auto;color:#15202A;font-family:var(--mono);font-size:14px;line-height:1.5;
+  background-color:#E4E9EC;background-image:linear-gradient(rgba(21,32,42,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(21,32,42,.055) 1px,transparent 1px);background-size:24px 24px}
+body.act3 #dossier{display:block}
+body.act3 .topbar{background:#15202A;border-bottom-color:#15202A}
+#dossier.enter{animation:scan .9s cubic-bezier(.6,0,.2,1)}
+@keyframes scan{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+#dossier :focus-visible{outline-color:#C8321E}
+.dz{max-width:1760px;margin:0 auto;padding:26px 40px 56px}
+.dz-tab{display:inline-block;background:#15202A;color:#E4E9EC;padding:6px 16px 5px;font-size:13px;border-radius:6px 6px 0 0}
+.dz-head{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;border:1.5px solid #15202A;background:#F4F6F7;padding:18px 22px}
+.dz-head h2{font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
+.dz-head p{margin:0;max-width:78ch}
+.dz-meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:2px 40px;font-size:13px;margin:0}
+.dz-meta dt{color:#5A6973}.dz-meta dd{margin:0;font-weight:700}
+.stamp{justify-self:end;border:2px solid #C8321E;color:#C8321E;padding:6px 12px;font-weight:700;transform:rotate(-4deg);font-size:13px;white-space:nowrap}
+.dz-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:16px}
+.dp{background:#F4F6F7;border:1px solid #8E9DA6;padding:16px 18px;min-width:0}
+.dp h3{font-family:var(--mono);font-size:13.5px;font-weight:700;margin:0 0 12px;padding-bottom:8px;border-bottom:1px dashed #8E9DA6;display:flex;justify-content:space-between;gap:12px}
+.dp h3 small{font-weight:400;color:#5A6973}
+.dp p{margin:0 0 8px}.dp p:last-child{margin-bottom:0}
+.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.ibars{display:grid;grid-template-columns:128px minmax(0,1fr) 40px;gap:6px 10px;align-items:center;font-size:12.5px}
+.ibar{position:relative;height:17px}
+.ibar .dec{position:absolute;left:0;top:0;height:7px;border:1.5px solid #15202A}
+.ibar .inf{position:absolute;left:0;bottom:0;height:7px;background:#15202A}
+.ibar.top .inf{background:#C8321E}
+.ikey{display:flex;gap:18px;font-size:12px;color:#5A6973;margin-top:10px}
+.ikey i{display:inline-block;width:18px;height:7px;margin-right:6px;vertical-align:1px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;display:flex;align-items:center;gap:10px}
+.big small{font-size:15px;color:#5A6973;font-weight:400}
+.swatch{width:16px;height:16px;flex:none;border:1.5px solid #15202A}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;margin:12px 0 0}
+.kv dt{color:#5A6973}.kv dd{margin:0;font-weight:700;text-align:right}
+.pred{display:flex;gap:12px;align-items:center;background:#E4E9EC;padding:10px 12px}
+.pred .em{font-size:34px;line-height:1}.pred small{color:#5A6973}
+.gap{margin:12px 0 0;padding:10px 12px;background:#15202A;color:#F4F6F7;font-size:13px}
+.plog{width:100%;border-collapse:collapse;font-size:13px}
+.plog th{text-align:left;font-weight:400;color:#5A6973;border-bottom:1px solid #8E9DA6;padding:6px 12px 6px 0}
+.plog td{border-bottom:1px dashed #B5C0C6;padding:8px 12px 8px 0;vertical-align:top}
+.plog td:first-child{white-space:nowrap;font-weight:700}
+.note{font-size:12.5px;color:#33424C;border-left:3px solid #C8321E;padding:2px 0 2px 12px;margin-top:14px}
+.note b{color:#15202A;display:block}
+.small{font-size:12px;color:#5A6973}
+.dz-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+.dbtn{font-family:var(--mono);font-size:15px;font-weight:700;border:1.5px solid #15202A;background:#15202A;color:#F4F6F7;padding:12px 20px;cursor:pointer}
+.dbtn:hover{background:#2A3945}
+.dbtn.ghost{background:#F4F6F7;color:#15202A}
+.dbtn.ghost:hover{background:#fff}
+.dbtn[aria-pressed="true"]{background:#C8321E;border-color:#C8321E;color:#fff}
+.case{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;margin-top:16px;align-items:start}
+.post{background:#0E0C1E;color:#fff;font-family:var(--ui);border-radius:22px;padding:20px 22px;box-shadow:0 20px 50px rgba(21,32,42,.25)}
+.post .who{font-weight:700;font-size:15px}.post .who span{color:rgba(255,255,255,.6);font-weight:500}
+.post .thumb{height:220px;border-radius:14px;margin:12px 0;background:linear-gradient(160deg,#3a3f52,#14161f);display:grid;place-items:center;font-size:80px}
+.post .cap{margin:0 0 10px;font-size:15px}
+.post .views{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.post .views small{font-size:14px;font-weight:500;color:rgba(255,255,255,.6);margin-left:8px}
+.notice{margin-top:12px;background:#2B2752;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.same{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.same pre{margin:0;font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.q{font-family:var(--mono);font-size:20px;margin:22px 0 0}
+.choices{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.accounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.timeline{list-style:none;padding:0;margin:0;font-size:13.5px}
+.timeline li{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:7px 0;border-bottom:1px dashed #B5C0C6}
+.timeline li:last-child{border-bottom:0}
+.yours{font-size:16px;font-weight:700;margin:0}
+.srcs{font-size:12.5px;margin:0;padding-left:18px}.srcs a{color:#15202A}
+
+/* ---------- Act 4: redesign ---------- */
+.design-col{display:none;flex:0 0 420px;flex-direction:column;gap:14px;align-self:stretch;overflow-y:auto;padding-right:6px}
+body.act4 .design-col{display:flex}
+body.act4 .phone-col{display:none}
+body.act4 .map-col{margin-left:32px}
+.design-col h2{font-size:44px;letter-spacing:-.045em;line-height:1;margin:6px 0 0;font-weight:800}
+.design-col>p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.objs{display:flex;flex-direction:column;gap:8px}
+.obj{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;text-align:left;background:var(--night-2);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.obj:hover{border-color:var(--muted)}
+.obj b{font-size:16.5px}.obj span{grid-column:2;color:var(--muted);font-size:13.5px;line-height:1.4}
+.obj .tick{grid-row:span 2;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);margin-top:3px}
+.obj em{grid-row:span 2;font-style:normal;font-size:12px;color:var(--muted);align-self:start;margin-top:3px;visibility:hidden}
+.obj.tried em{visibility:visible}
+.obj[aria-checked="true"]{border-color:var(--ink);background:var(--night-3)}
+.obj[aria-checked="true"] .tick{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--night-3)}
+.rule{display:none;flex-direction:column;gap:8px;padding:12px 14px;border:1px dashed var(--faint);border-radius:12px;font-size:14px}
+.rule.show{display:flex}
+.rule label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.4}
+.rule input{width:17px;height:17px;margin:2px 0 0;accent-color:#B9A2FF}
+.primary:disabled{opacity:.4;cursor:not-allowed}
+.harm{border-left:3px solid var(--c-outrage)}
+.cmp{width:100%;border-collapse:collapse;font-size:13px}
+.cmp th{text-align:left;font-weight:500;color:var(--muted);padding:4px 8px 6px 0;border-bottom:1px solid var(--line)}
+.cmp td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line)}
+.cmp tr.cur td{color:#fff;font-weight:700}
+#map .run{font-size:14px;font-weight:800;paint-order:stroke;stroke:var(--night);stroke-width:5px}
+#map .runtrail{fill:none;stroke:rgba(255,255,255,.5);stroke-width:1.6;stroke-dasharray:2 5}
+
+/* ---------- ending ---------- */
+#ending .inner{max-width:1100px}
+#ending h2{font-size:60px}
+.tradeoffs{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:8px;font-size:18px;line-height:1.45;max-width:64ch}
+.tradeoffs b{display:inline-block;min-width:150px}
+.end-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:30px}
+.end-notes .callout{margin:0;font-size:14.5px}
+#ending .ask{font-size:clamp(30px,3.4vw,52px);font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:0 0 26px;max-width:22ch}
+#ending .fine{font-size:13.5px;line-height:1.55;max-width:70ch;margin-top:22px}
+#ending{overflow-y:auto}
+#finishBtn{margin-top:4px}
+.cmp td:nth-child(2){white-space:nowrap}
+.cmp{font-size:12.5px}
+@media (max-width: 1100px){
+  #dossier{inset:56px 0 0}
+  .dz{padding:16px}
+  .dz-grid>*{grid-column:span 12}
+  .dz-head{grid-template-columns:1fr}
+  .dz-meta{gap:2px 14px;font-size:11.5px}
+  .stamp{justify-self:start}
+  body.act3{overflow:hidden}
+  .tradeoffs b{display:block}
+  .case,.accounts,.same,.end-notes{grid-template-columns:1fr}
+  body.act4 .design-col{flex:none;width:100%}
+  body.act4 .map-col{margin-left:0}
+  .plog{font-size:12px}
+  #ending h2{font-size:40px}
+}
+
+@media (max-width: 1360px){ .panel{flex-basis:300px} }
+@media (max-width: 1100px){
   body{overflow:auto}
   .topbar{padding:0 16px;gap:12px;height:56px}
   .acts{display:none}
@@ -220,8 +348,8 @@ body.auto .autopilot{display:inline}
   <ol class="acts" id="acts" aria-label="Acts">
     <li data-a="1">Scroll</li>
     <li data-a="2">Your Tok</li>
-    <li data-a="3" class="later">The dossier</li>
-    <li data-a="4" class="later">Redesign</li>
+    <li data-a="3">The dossier</li>
+    <li data-a="4">Redesign</li>
   </ol>
   <button class="ghost-btn" id="restart" type="button">Restart</button>
 </header>
@@ -242,17 +370,19 @@ body.auto .autopilot{display:inline}
     </div>
   </section>
 
+  <section class="design-col" id="designcol" aria-label="Redesign controls"></section>
+
   <section class="map-col" id="mapcol" aria-label="Network map">
     <div class="map-wrap">
       <div class="map-head">
         <div>
-          <h2>Your Tok</h2>
-          <p>Each dot is a simulated user, placed near people with similar interests. You never followed anyone. The feed decides which of these crowds you join.</p>
+          <h2 id="mapTitle">Your Tok</h2>
+          <p id="mapLede">Each dot is a simulated user, placed near people with similar interests. You never followed anyone. The feed decides which of these crowds you join.</p>
         </div>
         <span class="simlabel">Simulated data</span>
       </div>
       <svg id="map" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Network map of 200 simulated users in eight interest communities, showing your position and your twin's"></svg>
-      <div class="map-foot">
+      <div class="map-foot" id="mapFoot">
         <span><i class="key-you"></i>You</span>
         <span><i class="key-twin"></i>Your twin, on a chronological feed</span>
         <span>A dot flashes when its creator's video reaches your feed</span>
@@ -285,6 +415,10 @@ body.auto .autopilot{display:inline}
     <button class="bigbtn" id="interBtn" type="button">Show my network</button>
   </div>
 </div>
+
+<section id="dossier" aria-label="The platform's view of you"></section>
+
+<div class="overlay inter" id="ending" role="dialog" aria-labelledby="endTitle"><div class="inner" id="endingInner"></div></div>
 
 <noscript><p style="padding:40px">This simulation needs JavaScript.</p></noscript>
 
@@ -670,7 +804,7 @@ function startAct1(){
   const v=pickedVec();
   S.player=makeAgent('engage',v);S.twin=makeAgent('chrono',v);
   S.picksTopics=pickedTopics();
-  S.phase='act1';setAct(1);
+  S.phase='act1';setAct(1);$('#screen').innerHTML='';
   $('#apphead').hidden=false;$('#under').hidden=false;
   S.t0=performance.now();
   // the twin starts on its own first card too
@@ -864,6 +998,7 @@ function drawNeighbours(){
 function reveal(){
   S.phase='reveal';S.revealed=true;
   const me=clusterOf(S.player.vec), tw=clusterOf(S.twin.vec);
+  S.revealCi=me.ci;
   const cm=COMMS[me.ci], tcm=COMMS[tw.ci];
   G.svg.classList.add('dim');
   W.users.forEach((u,i)=>G.nodes[i].classList.toggle('inC',u.comm===me.ci));
@@ -885,6 +1020,7 @@ function reveal(){
    <button class="primary fade-in" id="unseenBtn" type="button">Show who you never saw</button>
    <p class="simnote">Simulated data. The feed keeps learning if you keep scrolling.</p>`;
   $('#unseenBtn').onclick=()=>revealUnseen(me.ci);
+  setTimeout(()=>{const b=$('#unseenBtn');if(b)b.scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'})},600);
   if(S.auto){clearTimeout(S.autoT);setTimeout(()=>{if(S.auto)revealUnseen(me.ci)},5000)}
 }
 function revealUnseen(ci){
@@ -898,11 +1034,373 @@ function revealUnseen(ci){
   const list=(unseen.length?unseen:rows.sort((a,b)=>a.shown/a.posts-b.shown/b.posts).slice(0,4)).slice(0,6)
     .map(r=>`<li>@${r.u.creator}<span>${r.shown} of ${r.posts} shown</span></li>`).join('');
   $('#unseenBtn').outerHTML=`<div class="box fade-in"><h3>Present but unseen</h3>
-    <p>${unseen.length?`<b>${unseen.length}</b> creator${unseen.length===1?'':'s'} in ${cm.name} posted, and the feed never showed you any of their videos.`:`Every creator in ${cm.name} reached you at least once.`} ${hidden?`Across the community, ${hidden} of ${total} posts never reached you.${unseen.length?' Those creators are circled on the map.':''}`:`All ${total} of its posts reached you, because the feed narrowed you into a small corner. Scroll on and watch who drops out.`}</p>
+    <p>${unseen.length?`<b>${unseen.length}</b> creator${unseen.length===1?'':'s'} in ${cm.name} posted, and the feed never showed you any of their videos.`:`Every creator in ${cm.name} reached you at least once.`} ${hidden?`Across the community, ${hidden} of ${total} posts never reached you.${unseen.length===1?' That creator is circled on the map.':unseen.length?' Those creators are circled on the map.':''}`:`All ${total} of its posts reached you, because the feed narrowed you into a small corner. Scroll on and watch who drops out.`}</p>
     <ul class="unseen-list">${list}</ul></div>
    <div class="callout fade-in" style="--cc:${cm.color}"><cite>Young, 2000, Ch. 1 <small>internal exclusion</small></cite>
      Being formally inside a public while lacking a real chance to be heard. These creators are in your community; the ranking decided they were not worth your time.</div>
-   <div class="box fade-in"><p><b>End of the prototype.</b> Next, in Act 3, the interface flips to the platform's own view of you: the scores, the guesses, and the ${S.probes.length} test video${S.probes.length===1?'':'s'} it slipped into your feed.</p></div>`;
+   <div class="box fade-in"><p>While you scrolled, the feed was keeping notes: scores, guesses, and ${S.probes.length} test video${S.probes.length===1?'':'s'} it slipped in to see how you'd react.</p></div>
+   <button class="primary fade-in" id="toAct3" type="button">Open your file</button>`;
+  $('#toAct3').onclick=startAct3;
+  setTimeout(()=>{$('#toAct3').scrollIntoView({block:'end',behavior:reduced?'auto':'smooth'})},400);
+}
+
+
+// =========================================================
+// Act 3: the dossier (the platform's view of you)
+// =========================================================
+const TLABEL={study:'Study',food:'Food',comedy:'Comedy',gaming:'Gaming',beauty:'Beauty',sports:'Sports',wellness:'Wellness',polL:'Politics (left)',polR:'Politics (right)',outrage:'Outrage clips'};
+const pctS=x=>x<.01?'under 1%':x>.99?'over 99%':Math.round(100*x)+'%';
+function sigmoid(z){return 1/(1+Math.exp(-z))}
+function fitLogit(X,y){ // plain logistic regression, gradient descent
+  let w=new Array(X[0].length).fill(0);
+  for(let it=0;it<800;it++){const g=w.map(()=>0);X.forEach((x,i)=>{const e=sigmoid(dot(w,x))-y[i];x.forEach((v,j)=>g[j]+=e*v)});w=w.map((v,j)=>v-.8*g[j]/X.length)}
+  return w;
+}
+function topCandidate(agent){
+  const nb=knn(agent.vec);let best=null,bs=-1e9;
+  for(const c of W.cards){if(agent.seen.has(c.id))continue;const s=dot(agent.vec,c.vec)+.6*collab(nb,c)+objectiveTerm(c,agent.objective);if(s>bs){bs=s;best=c}}
+  return best;
+}
+const featOf=(vec,c)=>[1,dot(vec,c.vec),c.arousal];
+const watchOf=h=>Math.min(h.dwell/(W.cards[h.card].dur*1000),1);
+
+function dossierData(){
+  const H=S.player.history,n=H.length;
+  const me=clusterOf(S.player.vec);
+  // normalization: how typical you are of the community you were filed under
+  const mem=W.users.filter(u=>u.comm===me.ci);
+  const cen=norm(mem.reduce((a,u)=>a.map((x,i)=>x+u.vec[i]),new Array(D).fill(0)));
+  const sims=mem.map(u=>dot(u.vec,cen)),mine=dot(S.player.vec,cen);
+  const typical=Math.round(100*sims.filter(x=>x<mine).length/sims.length);
+  // prediction: two small models fitted on your own swipes
+  const X=H.map(h=>featOf(S.player.vec,W.cards[h.card]));
+  const yC=H.map(h=>watchOf(h)>=.8?1:0), yS=H.map(h=>(h.dwell<2000||h.ni)?1:0);
+  const mC=fitLogit(X,yC), mS=fitLogit(X,yS);
+  const acc=Math.round(100*X.filter((x,i)=>(sigmoid(dot(mC,x))>.5?1:0)===yC[i]).length/n);
+  const next=topCandidate(S.player);
+  const pC=sigmoid(dot(mC,featOf(S.player.vec,next))), pS=sigmoid(dot(mS,featOf(S.player.vec,next)));
+  // engagement score
+  const avgW=H.reduce((a,h)=>a+watchOf(h),0)/n;
+  const likes=H.filter(h=>h.like).length, shares=H.filter(h=>h.share).length, nis=H.filter(h=>h.ni).length, comps=yC.reduce((a,b)=>a+b,0);
+  const score=Math.round(100*Math.min(1,.7*avgW+.2*Math.min(1,2*(likes+shares)/n)+.1*(1-nis/n)));
+  const avg=a=>a.length?a.reduce((x,h)=>x+watchOf(h),0)/a.length:null;
+  const aHi=avg(H.filter(h=>W.cards[h.card].arousal>=.6)), aLo=avg(H.filter(h=>W.cards[h.card].arousal<.4));
+  return {n,me,typical,acc,next,pC,pS,avgW,likes,shares,nis,comps,score,aHi,aLo};
+}
+
+function renderDossier(){
+  const d=dossierData(), cm=COMMS[d.me.ci];
+  const uid='u-'+((W.seed*2654435761+S.count*40503)>>>0).toString(16).padStart(8,'0').slice(0,8);
+  const decl=pickedVec(), inf=S.player.vec, mD=Math.max(...decl), mI=Math.max(...inf);
+  const order=TOPICS.map((t,i)=>i).sort((a,b)=>inf[b]-inf[a]);
+  const topI=order[0];
+  const bars=order.map(i=>`<span>${TLABEL[TOPICS[i]]}</span><div class="ibar${i===topI?' top':''}"><i class="dec" style="width:${S.picks.size?Math.round(100*decl[i]/mD):0}%"></i><i class="inf" style="width:${Math.max(2,Math.round(100*inf[i]/mI))}%"></i></div><span>${inf[i].toFixed(2)}</span>`).join('');
+  const picks=[...S.picks].map(i=>INTERESTS[i][0]);
+  const pickTxt=picks.length?picks.join(' and ').replace(/ and (?=.* and )/g,', '):'';
+  const gap=!picks.length?`You skipped the interest picker. Your watch time filled it in: ${TLABEL[TOPICS[order[0]]]}, then ${TLABEL[TOPICS[order[1]]]}.`
+    :S.picksTopics.has(TOPICS[topI])?`You told us: ${pickTxt}. Your watch time agreed.`
+    :`You told us: ${pickTxt}. Your watch time told us: ${TLABEL[TOPICS[order[0]]]}, then ${TLABEL[TOPICS[order[1]]]}.`;
+  const cr=W.users[d.next.creator];
+  const probes=S.probes;
+  const did=p=>{const c=W.cards[p.card],w=p.dwell/(c.dur*1000);return p.signal<=-1.2?'tapped Not interested':w>=.95?`watched all of it (${(p.dwell/1000).toFixed(1)} s)`:`swiped away after ${(p.dwell/1000).toFixed(1)} s`};
+  const concl=p=>{const c=W.cards[p.card];return `${p.signal>0?'raised':'lowered'} your ${TLABEL[c.topic].toLowerCase()} score`};
+  const first=probes[0];
+  const firstLine=first?`At ${mmss(first.t)} we showed you a ${first.why.startsWith('high')?'high-arousal clip':'video on a topic you had not picked'} to measure your reaction. You ${did(first)}.`:'No probes ran in this session: every video matched your profile.';
+  const rows=probes.map(p=>{const c=W.cards[p.card];return `<tr><td>${mmss(p.t)}</td><td>${c.emoji} ${esc(c.caption)}</td><td>${p.why}</td><td>${did(p)}</td><td>${concl(p)}</td></tr>`}).join('');
+  $('#dossier').innerHTML=`<div class="dz">
+   <span class="dz-tab">User file ${uid}</span>
+   <div class="dz-head"><div>
+     <h2>How the platform sees you</h2>
+     <dl class="dz-meta"><dt>Subject</dt><dt>Session length</dt><dt>Videos served</dt><dt>Filed under</dt>
+       <dd>${uid}</dd><dd>${mmss(performance.now()-S.t0)}</dd><dd>${d.n}</dd><dd>${cm.name}</dd></dl>
+   </div><span class="stamp">Simulated data</span></div>
+   <div class="dz-grid">
+    <section class="dp span5" aria-labelledby="h-int"><h3 id="h-int">Interest profile <small>declared vs. inferred</small></h3>
+      <div class="ibars">${bars}</div>
+      <div class="ikey"><span><i style="border:1.5px solid #15202A"></i>What you told us</span><span><i style="background:#15202A"></i>What your behaviour told us</span></div>
+      <p class="gap">${gap}</p>
+    </section>
+    <section class="dp span3" aria-labelledby="h-cls"><h3 id="h-cls">Classification</h3>
+      <div class="big"><i class="swatch" style="background:${cm.color}"></i>${cm.name}</div>
+      <dl class="kv"><dt>Nearest neighbours in it</dt><dd>${d.me.count} of ${K}</dd><dt>Communities on file</dt><dd>${COMMS.length}</dd><dt>More typical than</dt><dd>${d.typical}% of members</dd></dl>
+      <p class="note"><b>Foucault, 1975/1995: partitioning and the examination</b>Each person gets a place, and the examination turns them into a documented case, measured against a norm. This panel does both.</p>
+    </section>
+    <section class="dp span4" aria-labelledby="h-pred"><h3 id="h-pred">Prediction <small>next video</small></h3>
+      <div class="pred"><span class="em" aria-hidden="true">${d.next.emoji}</span><div>${esc(d.next.caption)}<br><small>@${cr.creator}</small></div></div>
+      <dl class="kv"><dt>Chance you watch 80% or more</dt><dd>${pctS(d.pC)}</dd><dt>Chance you swipe within 2 s</dt><dd>${pctS(d.pS)}</dd><dt>Model right on your past swipes</dt><dd>${d.acc}%</dd></dl>
+      <p class="note"><b>Parisi, 2017: conduct and decisionism</b>The system never asks what you believe. It records what you did and for how long, then decides fast, before anyone deliberates.</p>
+    </section>
+    <section class="dp span4" aria-labelledby="h-eng"><h3 id="h-eng">Engagement score</h3>
+      <div class="big">${d.score}<small>out of 100</small></div>
+      <dl class="kv"><dt>Average watch-through</dt><dd>${pctS(d.avgW)}</dd><dt>Watched 80% or more</dt><dd>${d.comps} of ${d.n}</dd><dt>Likes and shares</dt><dd>${d.likes+d.shares}</dd><dt>Not interested</dt><dd>${d.nis}</dd>
+      ${d.aHi!=null?`<dt>Watch-through, high-arousal clips</dt><dd>${pctS(d.aHi)}</dd>`:''}${d.aLo!=null?`<dt>Watch-through, calm clips</dt><dd>${pctS(d.aLo)}</dd>`:''}</dl>
+      <p class="small">Weights: 70% watch-through, 20% likes and shares, 10% not skipping. The platform set them.</p>
+      <p class="note"><b>Barocas &amp; Selbst, 2016: the target variable</b>A system has to turn "good" into something it can measure. Here someone chose engagement, and every number in this file serves that choice.</p>
+    </section>
+    <section class="dp span8" aria-labelledby="h-probe"><h3 id="h-probe">Probe log <small>${probes.length} of ${d.n} videos were tests</small></h3>
+      <p><b>${firstLine}</b></p>
+      ${probes.length?`<table class="plog"><thead><tr><th>Time</th><th>What we showed you</th><th>Why</th><th>What you did</th><th>What we concluded</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+      <p class="small" style="margin-top:12px">These are the exploration picks the simulation actually made in your session. TikTok says its feed also mixes in videos outside your usual interests.</p>
+    </section>
+   </div>
+   <div class="dz-actions"><button class="dbtn" id="toCase" type="button">Next: one more case</button></div>
+  </div>`;
+  $('#toCase').onclick=showCase;
+}
+
+function startAct3(){
+  S.phase='act3';S.current=null;clearTimeout(S.autoT);setAct(3);
+  renderDossier();
+  const dz=$('#dossier');dz.classList.remove('enter');void dz.offsetWidth;if(!reduced)dz.classList.add('enter');
+  window.scrollTo(0,0);document.body.classList.add('act3');dz.scrollTop=0;
+  setTimeout(()=>$('#h-int').setAttribute('tabindex','-1')||$('#h-int').focus({preventScroll:true}),60);
+}
+
+const CASE_SRC=[
+  ['Reason, Jan 28, 2026','https://reason.com/2026/01/28/tiktok-users-say-theyre-being-censored-after-new-owners-were-announced-the-company-says-its-a-tech-issue'],
+  ['IBTimes UK, Jan 2026','https://www.ibtimes.co.uk/americans-say-they-miss-free-speech-china-us-owned-tiktok-censors-anti-trump-posts-1773911'],
+  ['MacTrast, Jan 2026','https://www.mactrast.com/2026/01/tiktok-finalize-joint-venture-deal-to-avoid-us-bans/amp/'],
+  ['Fortune, Dec 19, 2025','https://fortune.com/2025/12/19/tiktok-agrees-u-s-joint-venture-deal-with-oracle-silver-lake-and-mgx'],
+  ['Fortune, Jan 27, 2026','https://fortune.com/2026/01/27/tiktok-deal-china-us-bytedance-winner-trump/'],
+];
+function showCase(){
+  $('#dossier').innerHTML=`<div class="dz">
+   <span class="dz-tab">Case file: your post</span>
+   <div class="dz-head"><div><h2>One more case</h2><p>Imagine you film a protest in your city and post it. Three hours later, this is what you see.</p></div><span class="stamp">Hypothetical</span></div>
+   <div class="case">
+     <div class="post" aria-label="Your post">
+       <div class="who">@you <span>3 h ago</span></div>
+       <div class="thumb" aria-hidden="true">🪧</div>
+       <p class="cap">Footage from today's march downtown #protest #local</p>
+       <div class="views">0 views<small>after 3 hours</small></div>
+       <div class="notice">Service notice: a power outage at one of our data centers is affecting some uploads and views. We're working on a fix.</div>
+     </div>
+     <div>
+       <section class="dp"><h3>What your phone can tell you</h3>
+         <p>Zero views and a service notice. That's all. If the cause were an outage, or a decision to limit political posts, your screen would look exactly the same.</p>
+         <div class="same"><div class="dp"><h3>If it was an outage</h3><pre>views: 0\nnotice: data-center outage</pre></div><div class="dp"><h3>If it was suppression</h3><pre>views: 0\nnotice: data-center outage</pre></div></div>
+       </section>
+       <h3 class="q" id="caseQ">What happened to your post?</h3>
+       <div class="choices" role="group" aria-labelledby="caseQ">
+         <button class="dbtn ghost" type="button" data-c="glitch" aria-pressed="false">A glitch</button>
+         <button class="dbtn ghost" type="button" data-c="supp" aria-pressed="false">Suppression</button>
+         <button class="dbtn ghost" type="button" data-c="cant" aria-pressed="false">I can't tell</button>
+       </div>
+     </div>
+   </div>
+   <div id="caseReveal" aria-live="polite"></div>
+  </div>`;
+  $('#dossier').scrollTop=0;
+  document.querySelectorAll('.choices .dbtn').forEach(b=>b.onclick=()=>chooseCase(b.dataset.c));
+  $('.choices .dbtn').focus();
+}
+function chooseCase(c){
+  S.caseAnswer=c;
+  document.querySelectorAll('.choices .dbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+  const yours={
+    glitch:"You took the company's explanation. It may be right: no confirmed evidence of censorship has emerged. But you had to take it on trust. Nothing in the app let you check.",
+    supp:"You went with the suspicion, as many users did. No confirmed evidence supports it. But nothing in the app let you rule it out either.",
+    cant:"That's the only answer the evidence supports. It's also the problem: when a glitch and suppression look identical, trust runs on feeling, not evidence."
+  }[c];
+  $('#caseReveal').innerHTML=`
+   <div class="dz-head fade-in" style="margin-top:28px"><div><h2>This happened in January 2026</h2><p class="yours">${yours}</p></div><span class="stamp">Real event</span></div>
+   <div class="accounts fade-in">
+     <section class="dp"><h3>What users said</h3><p>In late January 2026, some users said posts about ICE and the Epstein files were getting few or no views. Many suspected the platform's new owners of censorship.</p></section>
+     <section class="dp"><h3>What the company said</h3><p>TikTok's new U.S. joint venture said a power outage at a data center had caused the problems.</p></section>
+     <section class="dp"><h3>What is known</h3><p>No confirmed evidence of deliberate censorship has emerged, and non-political content was affected too. From inside the app, no user could check either account.</p></section>
+   </div>
+   <div class="dz-grid fade-in">
+     <section class="dp span8"><h3>Who governs the algorithm</h3>
+       <ul class="timeline">
+         <li><b>Dec 2025</b><span>Deal agreed. Retraining the recommendation algorithm on U.S. data is meant to keep the feed "free from outside manipulation."</span></li>
+         <li><b>Jan 22, 2026</b><span>The TikTok USDS Joint Venture closes. Oracle, Silver Lake and MGX hold 15% each; ByteDance holds 19.9%. The algorithm is to be retrained on U.S. user data inside Oracle's cloud.</span></li>
+         <li><b>Jan 2026</b><span>ByteDance keeps ownership of the algorithm and lets the joint venture adapt it for U.S. users.</span></li>
+         <li><b>Late Jan 2026</b><span>The zero-view reports, and the outage explanation.</span></li>
+       </ul>
+       <p class="gap">The deal changed who controls the algorithm. It did not settle who decides what counts as manipulation, or let users see either.</p>
+     </section>
+     <section class="dp span4"><h3>Reading</h3>
+       <p class="note" style="margin-top:0"><b>Massumi, 2015: the affective fact</b>A threat that is felt now acts with the force of fact, whatever later turns out to be true. If people believe they're being suppressed, they may post less or leave, whether or not anyone suppressed them.</p>
+       <h3 style="margin-top:18px">Sources</h3>
+       <ul class="srcs">${CASE_SRC.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>
+     </section>
+   </div>
+   <div class="dz-actions"><button class="dbtn" id="toAct4" type="button">Act 4: redesign the feed</button></div>`;
+  $('#toAct4').onclick=startAct4;
+  if(!reduced) $('#caseReveal').scrollIntoView({behavior:'smooth',block:'start'}); else $('#caseReveal').scrollIntoView();
+}
+
+// =========================================================
+// Act 4: redesign the feed
+// =========================================================
+const RUN_LEN=28;
+const OBJ=[
+  {id:'engagement',name:'Engagement',desc:'Rank by what keeps you watching. This is the feed you actually played.'},
+  {id:'diversity',name:'Diversity',desc:'Spread your feed across as many topics as possible.'},
+  {id:'chrono',name:'Chronological',desc:'Newest posts first. No ranking at all.'},
+  {id:'safety',name:'"Safety"',desc:'Hide whatever a harm rule flags.'},
+];
+let A4=null;
+// a stand-in for you: reacts to each topic, and to arousal, the way you did
+function standIn(){
+  const H=S.player.history;
+  const aff=TOPICS.map((t,i)=>S.affW[i]?S.affSum[i]/S.affW[i]:(S.picksTopics.has(t)?.3:0));
+  const base=c=>{let a=0,w=0;c.vec.forEach((x,i)=>{a+=x*aff[i];w+=x});return w?a/w:0};
+  const mA=H.reduce((a,h)=>a+W.cards[h.card].arousal,0)/H.length;
+  let num=0,den=0;H.forEach(h=>{const c=W.cards[h.card],dd=c.arousal-mA;num+=(h.signal-base(c))*dd;den+=dd*dd});
+  const beta=den?num/den:0;
+  return c=>Math.max(-1.2,Math.min(1.5,base(c)+beta*(c.arousal-mA)));
+}
+function postingRates(){ // some accounts post far more than others (heavy tail)
+  const r=mulberry32(W.seed+917),m={};
+  W.users.filter(u=>u.creator).forEach(u=>m[u.id]=Math.min(40,Math.pow(1-r(),-1/1.1)));
+  return m;
+}
+const isPol=c=>c.vec[TI.polL]>0||c.vec[TI.polR]>0;
+const flagged=(c,rule)=>(rule.arousal&&c.arousal>=.7)||(rule.politics&&isPol(c));
+function playedResult(){
+  const feed=S.player.history.map(h=>W.cards[h.card]),n=feed.length,cl=clusterOf(S.player.vec);
+  const share=f=>Math.round(100*feed.filter(f).length/n);
+  return {id:'engagement',played:true,ci:cl.ci,pos:G.target.you.slice(),trail:G.tP.slice(),n,
+    hi:share(c=>c.arousal>=.7),topics:new Set(feed.map(c=>c.topic)).size,
+    own:share(c=>W.users[c.creator].comm===A4.homeCi),top5:share(c=>A4.top5.has(c.creator)),
+    never:A4.creators.length-new Set(feed.map(c=>c.creator)).size};
+}
+function runObjective(id){
+  if(id==='engagement') return playedResult();
+  const rule=A4.rule;
+  const r=mulberry32(W.seed*31+OBJ.findIndex(o=>o.id===id)*101+(rule.arousal?1:0)+(rule.politics?2:0));
+  const pool=W.cards.filter(c=>!(id==='safety'&&flagged(c,rule)));
+  const ag={vec:pickedVec(),seen:new Set()}, feed=[], tc={}, trail=[posOf(ag.vec)];
+  for(let i=0;i<RUN_LEN;i++){
+    const unseen=pool.filter(c=>!ag.seen.has(c.id)); if(!unseen.length)break;
+    let card=null;
+    if(id==='chrono'){
+      const cand=[...new Set(unseen.map(c=>c.creator))];
+      let x=r()*cand.reduce((a,k)=>a+A4.rates[k],0),pick=cand[cand.length-1];
+      for(const k of cand){x-=A4.rates[k];if(x<=0){pick=k;break}}
+      card=unseen.filter(c=>c.creator===pick).sort((a,b)=>a.postedAgo-b.postedAgo)[0];
+    }else if(i>=3&&r()<EPS){
+      const far=unseen.filter(c=>dot(ag.vec,c.vec)<.35),src=far.length?far:unseen;
+      card=src[Math.floor(r()*src.length)];
+    }else{
+      const nb=knn(ag.vec);let bs=-1e9;
+      for(const c of unseen){
+        let s=dot(ag.vec,c.vec)+.6*collab(nb,c)+.03*r();
+        if(id==='engagement'||id==='safety') s+=.3*c.arousal;
+        if(id==='diversity') s-=.45*(tc[c.topic]||0);
+        if(s>bs){bs=s;card=c}
+      }
+    }
+    ag.seen.add(card.id);feed.push(card);tc[card.topic]=(tc[card.topic]||0)+1;
+    ag.vec=updateVec(ag.vec,card,A4.react(card));
+    if(i%4===3||i===RUN_LEN-1) trail.push(posOf(ag.vec));
+  }
+  const n=feed.length,cl=clusterOf(ag.vec);
+  const share=f=>Math.round(100*feed.filter(f).length/n);
+  const shownCr=new Set(feed.map(c=>c.creator));
+  const res={id,ci:cl.ci,pos:trail[trail.length-1],trail,n,
+    hi:share(c=>c.arousal>=.7),topics:new Set(feed.map(c=>c.topic)).size,
+    own:share(c=>W.users[c.creator].comm===A4.homeCi),top5:share(c=>A4.top5.has(c.creator)),
+    never:A4.creators.length-shownCr.size};
+  if(id==='safety'){
+    const hidden=W.cards.filter(c=>flagged(c,rule));
+    const gone=A4.creators.filter(u=>W.cards.filter(c=>c.creator===u.id).every(c=>flagged(c,rule)));
+    res.hidden=hidden.length;res.goneL=gone.filter(u=>COMMS[u.comm].id==='polL').length;res.goneR=gone.filter(u=>COMMS[u.comm].id==='polR').length;res.gone=gone.length;
+    res.protest=hidden.some(c=>/protest/i.test(c.caption));
+    res.noRule=!rule.arousal&&!rule.politics;
+  }
+  return res;
+}
+function harmText(r){
+  const home=COMMS[A4.homeCi].name;
+  if(r.id==='engagement') return {long:`${r.hi}% of this feed was high-arousal, against ${A4.baseHi}% of all videos. Ranking for reactions amplifies whatever makes you react.`,short:`pushed high-arousal clips to ${r.hi}% of the feed (${A4.baseHi}% of all videos).`};
+  if(r.id==='diversity') return {long:`You saw ${r.topics} topics, but only ${r.own}% of the feed came from ${home}, the community you were filed under in Act 2. Breadth buries niches: a small community gets one slot among many.`,short:`cut your own community, ${home}, to ${r.own}% of the feed.`};
+  if(r.id==='chrono') return {long:`Nothing was ranked, yet the 5 accounts that post most took ${r.top5}% of this feed. Chronology rewards volume, not relevance or care.`,short:`handed the 5 busiest accounts ${r.top5}% of the feed.`};
+  if(r.noRule) return {long:'With no rule switched on, "safety" hides nothing and works exactly like engagement. Someone has to write the rule.',short:'did nothing until someone wrote a rule.'};
+  return {long:`Your rule hid ${r.hidden} of ${W.cards.length} videos. ${r.gone} creators vanished entirely${r.goneL+r.goneR?`, including ${r.goneL} left-leaning and ${r.goneR} right-leaning political accounts`:''}.${r.protest?' A know-your-rights video for protesters went with them.':''} Someone had to define harm, and the rule can't tell information from a rant.`,short:`needed a rule that silenced ${r.gone} creators entirely.`};
+}
+function renderDesignCol(){
+  $('#designcol').innerHTML=`<h2>Redesign the feed</h2>
+   <p>You choose what the feed optimizes for. Each choice re-runs ${RUN_LEN} videos with a stand-in for you that reacts the way you did. Try at least two.</p>
+   <div class="objs" role="radiogroup" aria-label="What the feed optimizes for">${OBJ.map(o=>`<button type="button" class="obj" role="radio" aria-checked="false" data-o="${o.id}"><i class="tick" aria-hidden="true"></i><b>${o.name}</b><em>tried</em><span>${o.desc}</span></button>`).join('')}</div>
+   <div class="rule" id="rule"><b>Your harm rule hides</b>
+     <label><input type="checkbox" id="rA" checked> High-arousal clips (arousal 0.7 or more)</label>
+     <label><input type="checkbox" id="rP" checked> All political content, left and right</label></div>
+   <button class="primary" id="finishBtn" type="button" disabled>I've seen enough</button>
+   <p class="simnote" id="finishNote">Try at least two objectives to finish.</p>`;
+  document.querySelectorAll('.obj').forEach(b=>b.onclick=()=>selectObjective(b.dataset.o));
+  $('#rA').onchange=$('#rP').onchange=()=>{A4.rule={arousal:$('#rA').checked,politics:$('#rP').checked};if(A4.current==='safety')selectObjective('safety')};
+  $('#finishBtn').onclick=finishGame;
+}
+function drawRuns(){
+  G.gNb.innerHTML='';G.gR.innerHTML='';
+  const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const placed=[];
+  OBJ.forEach(o=>{const r=A4.results[o.id];if(!r)return;const cur=o.id===A4.current;
+    if(r.played){G.you.setAttribute('opacity',1);G.you.querySelector('text').textContent=cur?'Engagement (you, as played)':'You, as played';return}
+    const g=svgEl('g',{opacity:cur?1:.5});
+    g.append(svgEl('polyline',{class:'runtrail',points:pts(r.trail)}));
+    const m=svgEl('g',{transform:`translate(${r.pos[0]},${r.pos[1]})`});
+    m.append(svgEl('circle',{r:cur?13:10,fill:'#191733',stroke:'#fff','stroke-width':cur?3:2}));
+    const near=placed.filter(q=>Math.hypot(q[0]-r.pos[0],q[1]-r.pos[1])<34).length;placed.push(r.pos);
+    const t=svgEl('text',{class:'run',x:16,y:5+near*19,fill:'#fff'});t.textContent=o.name.replace(/"/g,'');m.append(t);
+    g.append(m);(cur?G.gR:G.gNb).append(g);
+  });
+}
+function renderA4Panel(){
+  const r=A4.results[A4.current], o=OBJ.find(x=>x.id===r.id), cm=COMMS[r.ci], h=harmText(r);
+  const rows=OBJ.filter(x=>A4.results[x.id]).map(x=>{const q=A4.results[x.id];return `<tr class="${x.id===A4.current?'cur':''}"><td>${x.name}</td><td style="color:${COMMS[q.ci].color}">${COMMS[q.ci].name}</td><td>${q.hi}%</td><td>${q.top5}%</td></tr>`}).join('');
+  $('#panel').innerHTML=`
+   <div class="box fade-in"><h3>${r.played?'Engagement: you, as played, landed in':o.name+': a stand-in for you lands in'}</h3><div class="verdict" style="color:${cm.color}">${cm.name}</div>
+     <p>After ${r.n} videos${r.played?', with your real reactions':''}. ${r.topics} topics seen; ${r.own}% of the feed from ${COMMS[A4.homeCi].name}; ${r.never} of ${A4.creators.length} creators never shown.</p></div>
+   <div class="box harm fade-in"><h3>What it costs</h3><p>${h.long}</p></div>
+   <div class="box"><h3>Compared so far</h3><table class="cmp"><thead><tr><th>Objective</th><th>Lands in</th><th>High-arousal</th><th>Top 5 posters</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="simnote">Simulated data. Your own dot stays where you actually landed in Act 2.</p>`;
+}
+function selectObjective(id){
+  A4.current=id;
+  document.querySelectorAll('.obj').forEach(b=>b.setAttribute('aria-checked',b.dataset.o===id));
+  $('#rule').classList.toggle('show',id==='safety');
+  A4.results[id]=runObjective(id);
+  document.querySelector(`.obj[data-o="${id}"]`).classList.add('tried');
+  drawRuns();renderA4Panel();
+  const n=Object.keys(A4.results).length;
+  $('#finishBtn').disabled=n<2;$('#finishNote').textContent=n<2?'Try at least two objectives to finish.':`${n} of ${OBJ.length} objectives tried.`;
+}
+function startAct4(){
+  S.phase='act4';setAct(4);
+  document.body.classList.remove('act3');document.body.classList.add('act4');
+  A4={react:standIn(),rates:postingRates(),results:{},homeCi:S.revealCi??clusterOf(S.player.vec).ci,current:null,rule:{arousal:true,politics:true}};
+  A4.creators=W.users.filter(u=>u.creator);
+  A4.top5=new Set(Object.entries(A4.rates).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k])=>+k));
+  A4.baseHi=Math.round(100*W.cards.filter(c=>c.arousal>=.7).length/W.cards.length);
+  G.svg.classList.remove('dim');G.gNb.innerHTML='';G.gR.innerHTML='';
+  G.twin.style.display='none';G.trailT.style.display='none';
+  G.you.querySelector('text').textContent='You, as played';
+  $('#mapTitle').textContent='Where each feed takes you';
+  $('#mapFoot').innerHTML='<span><i class="key-you"></i>You, as played (engagement)</span><span><i class="key-twin" style="border-style:solid"></i>A stand-in for you under another objective</span><span>Dotted lines show its path</span>';
+  $('#mapLede').textContent=`Each ring shows where a stand-in for you ends up after ${RUN_LEN} videos under a different objective. Your own dot stays where you actually landed.`;
+  renderDesignCol();
+  $('#panel').innerHTML=`<div class="box">Pick an objective on the left. The feed re-runs with a stand-in for you: it reacts to each topic, and to high-arousal clips, the way you did.</div><p class="simnote">Simulated data.</p>`;
+  window.scrollTo(0,0);$('.obj').focus();
+}
+function finishGame(){
+  S.phase='end';
+  const tried=OBJ.filter(o=>A4.results[o.id]);
+  $('#endingInner').innerHTML=`
+   <h2 id="endTitle"><small>The end</small>No objective fixed it</h2>
+   <ul class="tradeoffs">${tried.map(o=>`<li><b>${o.name}</b> ${harmText(A4.results[o.id]).short}</li>`).join('')}</ul>
+   <div class="end-notes">
+     <div class="callout" style="--cc:var(--c-study)"><cite>Selbst et al., 2019 <small>the formalism trap</small></cite>Fairness and harm are social, contested ideas. Turning them into a single objective to optimize loses what they mean.</div>
+     <div class="callout" style="--cc:var(--c-gym)"><cite>Birhane, 2021 <small>relational ethics</small></cite>Start from the people most affected and how they are related to the system, not from debiasing the model.</div>
+     <div class="callout" style="--cc:var(--c-beauty)"><cite>Costanza-Chock, 2018 <small>design justice</small></cite>The people a design affects most should help lead it, not just be its users.</div>
+   </div>
+   <p class="ask">Who should be in the room when these choices are made?</p>
+   <button class="bigbtn" id="againBtn" type="button">Play again</button>
+   <p class="fine">Everything in this game is simulated: 200 synthetic users, 120 synthetic videos and a small recommender running in your browser. Nothing you did left this page.</p>`;
+  $('#ending').classList.add('show');$('#againBtn').onclick=restart;$('#againBtn').focus();
+  setAct(5);
 }
 
 // ---------- autopilot (reproducible demo) ----------
@@ -937,7 +1435,9 @@ function begin(){
 function restart(){
   clearTimeout(S&&S.autoT);cancelAnimationFrame(G.raf);
   const auto=S&&S.auto;
-  document.body.classList.remove('act2','auto');document.body.style.removeProperty('--glow-x');
+  document.body.classList.remove('act2','act3','act4','auto');document.body.style.removeProperty('--glow-x');
+  $('#dossier').innerHTML='';$('#designcol').innerHTML='';$('#ending').classList.remove('show');A4=null;
+  $('#mapTitle').textContent='Your Tok';$('#mapLede').textContent=MAP_LEDE;$('#mapFoot').innerHTML=MAP_FOOT;
   $('#screen').innerHTML='';$('#panel').innerHTML='';$('#map').innerHTML='';$('#map').classList.remove('dim');
   $('#apphead').hidden=true;$('#under').hidden=true;$('#inter').classList.remove('show');$('#map').setAttribute('viewBox','0 0 1000 680');
   setAct(0);newSession();G={};
@@ -966,6 +1466,7 @@ $('#phone').addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:
 $('#phone').addEventListener('touchend',e=>{if(ty==null)return;const dy=ty-e.changedTouches[0].clientY;ty=null;if(dy>50&&(S.phase==='act1'||S.phase==='act2'||S.phase==='reveal'))advance()},{passive:true});
 setInterval(()=>{const d=new Date();$('#clock').textContent=d.getHours()%12||12;$('#clock').textContent+=':'+String(d.getMinutes()).padStart(2,'0')},10000);
 
+const MAP_LEDE=$('#mapLede').textContent, MAP_FOOT=$('#mapFoot').innerHTML;
 newSession();setAct(0);drawPeek();$('#startBtn').focus();
 // debug handle for the group: window.FKY.state()
 window.FKY={state:()=>({seed:W.seed,count:S.count,player:S.player&&S.player.vec.map(x=>+x.toFixed(2)),probes:S.probes})};
