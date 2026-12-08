@@ -55,7 +55,7 @@ button{font:inherit;color:inherit}
 body.act2 .map-col{flex:1 1 0;opacity:1;margin-left:40px}
 
 /* ---------- phone ---------- */
-.phone{position:relative;height:min(calc(100vh - 150px), 820px);aspect-ratio:9/19;background:#000;border-radius:46px;border:9px solid #0E0C1E;box-shadow:0 0 0 1px #3d3970, 0 30px 80px rgba(0,0,0,.55), 0 0 120px rgba(110,91,255,.18);overflow:hidden}
+.phone{position:relative;height:min(calc(100vh - 150px), 820px);width:calc(min(calc(100vh - 150px), 820px) * 9 / 19);aspect-ratio:9/19;background:#000;border-radius:46px;border:9px solid #0E0C1E;box-shadow:0 0 0 1px #3d3970, 0 30px 80px rgba(0,0,0,.55), 0 0 120px rgba(110,91,255,.18);overflow:hidden}
 .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:96px;height:26px;background:#000;border-radius:20px;z-index:20}
 .statusbar{position:absolute;top:0;left:0;right:0;height:42px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-size:13px;font-weight:600;z-index:15}
 .apphead{position:absolute;top:44px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:18px;font-size:15px;z-index:15;pointer-events:none}
@@ -313,6 +313,8 @@ body.act4 .map-col{margin-left:32px}
   #ending h2{font-size:40px}
 }
 
+.jswarn{margin:18px 0 0;max-width:52ch;font-size:14.5px;line-height:1.5;padding:12px 14px;border-radius:12px;background:#3A2030;border:1px solid #FF6B5E;color:#FFE3DF}
+.jswarn.hide{display:none}
 @media (max-width: 1360px){ .panel{flex-basis:300px} }
 @media (max-width: 1100px){
   body{overflow:auto}
@@ -320,12 +322,12 @@ body.act4 .map-col{margin-left:32px}
   .acts{display:none}
   .wordmark span{display:none}
   .stage{height:auto;flex-direction:column;padding:16px;gap:20px}
-  .phone{height:min(78vh,720px)}
+  .phone{height:min(78vh,720px);width:calc(min(78vh,720px) * 9 / 19)}
   body.act2 .map-col{margin-left:0;flex:none;width:100%}
   .map-col{flex-direction:column;flex:none;width:100%;height:0}
   body.act2 .map-col{height:auto}
   .map-wrap{height:auto;padding:16px}
-  #map{flex:none;aspect-ratio:1/1.05;height:auto}
+  #map{flex:none;aspect-ratio:1/1.05;height:auto;min-height:340px}
   .map-head p{display:none}
   .map-foot span:last-child{display:none}
   .panel{flex:none}
@@ -398,6 +400,7 @@ body.act4 .map-col{margin-left:32px}
       <h1 class="title" id="introTitle">The Feed<span class="l2">Knows You</span></h1>
       <p class="lede">Scroll a short-video feed for a few minutes. Then see the network it quietly built around you.</p>
       <button class="bigbtn" id="startBtn" type="button">Start scrolling</button>
+      <p class="jswarn" id="jsWarn" role="alert">If nothing happens when you press Start, this page is open in a preview that blocks the game (email, chat apps and file viewers often do). Open the link or file in Chrome, Safari, Edge or Firefox instead.</p>
       <p class="fine">Every user, video and number here is synthetic. The recommender is a small real algorithm running in your browser; nothing you do leaves this page. A course project for MSSP 7100, Democratizing Data?, University of Pennsylvania, Fall 2026.</p>
     </div>
     <div class="peek" id="peek" aria-hidden="true"></div>
@@ -422,6 +425,9 @@ body.act4 .map-col{margin-left:32px}
 
 <noscript><p style="padding:40px">This simulation needs JavaScript.</p></noscript>
 
+<script>
+window.addEventListener("error",function(e){var w=document.getElementById("jsWarn");if(w){w.classList.remove("hide");w.textContent="This browser could not run the game ("+(e.message||"script error")+"). Open the page in an up-to-date Chrome, Safari, Edge or Firefox.";}});
+</script>
 <script>
 "use strict";
 /* =========================================================
@@ -641,7 +647,7 @@ function buildWorld(seed){
   });
   // creators lookup by community
   const creatorsOf={};
-  users.forEach(u=>{if(u.creator){(creatorsOf[u.comm]??=[]).push(u)}});
+  users.forEach(u=>{if(u.creator){if(!creatorsOf[u.comm])creatorsOf[u.comm]=[];creatorsOf[u.comm].push(u)}});
   // cards
   const cards=[];
   const rr = {};
@@ -651,7 +657,7 @@ function buildWorld(seed){
       sec.split(' ').filter(Boolean).forEach(s=>v[TI[s]]+=.5);
       const home=CI[TOPIC_HOME[t]];
       const pool=creatorsOf[home];
-      rr[home]=(rr[home]??Math.floor(r()*7));
+      rr[home]=(rr[home]!=null?rr[home]:Math.floor(r()*7));
       const cr=pool[rr[home]++ % pool.length];
       const arousal = cr.quiet ? ar*.55 : ar;
       cards.push({id:cards.length,topic:t,emoji,caption,tags,arousal,vec:norm(v),creator:cr.id,
@@ -1371,7 +1377,7 @@ function selectObjective(id){
 function startAct4(){
   S.phase='act4';setAct(4);
   document.body.classList.remove('act3');document.body.classList.add('act4');
-  A4={react:standIn(),rates:postingRates(),results:{},homeCi:S.revealCi??clusterOf(S.player.vec).ci,current:null,rule:{arousal:true,politics:true}};
+  A4={react:standIn(),rates:postingRates(),results:{},homeCi:(S.revealCi!=null?S.revealCi:clusterOf(S.player.vec).ci),current:null,rule:{arousal:true,politics:true}};
   A4.creators=W.users.filter(u=>u.creator);
   A4.top5=new Set(Object.entries(A4.rates).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k])=>+k));
   A4.baseHi=Math.round(100*W.cards.filter(c=>c.arousal>=.7).length/W.cards.length);
@@ -1468,6 +1474,7 @@ setInterval(()=>{const d=new Date();$('#clock').textContent=d.getHours()%12||12;
 
 const MAP_LEDE=$('#mapLede').textContent, MAP_FOOT=$('#mapFoot').innerHTML;
 newSession();setAct(0);drawPeek();$('#startBtn').focus();
+$('#jsWarn').classList.add('hide');
 // debug handle for the group: window.FKY.state()
 window.FKY={state:()=>({seed:W.seed,count:S.count,player:S.player&&S.player.vec.map(x=>+x.toFixed(2)),probes:S.probes})};
 </script>
